@@ -1,0 +1,118 @@
+{
+  "selected_model_key": "random_forest",
+  "selected_model_name": "Random Forest",
+  "selection_criterion": "Highest 5-fold Stratified CV Macro F1 (without inspecting holdout test set)",
+  "train_rows": 1440,
+  "test_rows": 360,
+  "classes": [
+    "Partially Suitable",
+    "Suitable",
+    "Unsuitable"
+  ],
+  "feature_names": [
+    "tfidf_word_cosine",
+    "tfidf_char_cosine",
+    "lsa_cosine_sim",
+    "jaccard_token_overlap",
+    "skill_coverage",
+    "mandatory_skill_coverage",
+    "optional_skill_coverage",
+    "matched_skill_count",
+    "missing_mandatory_count",
+    "extra_candidate_skill_count",
+    "cand_exp_known",
+    "req_exp_known",
+    "cand_exp_years",
+    "req_exp_years",
+    "exp_diff",
+    "exp_meets_req",
+    "cand_edu_known",
+    "req_edu_known",
+    "cand_edu_rank",
+    "req_edu_rank",
+    "edu_diff",
+    "edu_tech_relevant",
+    "resume_len_log",
+    "jd_len_log",
+    "len_ratio",
+    "lsa_interact_0",
+    "lsa_interact_1",
+    "lsa_interact_2",
+    "lsa_interact_3",
+    "lsa_interact_4",
+    "lsa_interact_5",
+    "lsa_interact_6",
+    "lsa_interact_7",
+    "lsa_interact_8",
+    "lsa_interact_9",
+    "lsa_interact_10",
+    "lsa_interact_11"
+  ],
+  "cv_results": [
+    {
+      "name": "Dummy Classifier (Most Frequent Baseline)",
+      "key": "dummy_baseline",
+      "best_params": {
+        "strategy": "most_frequent"
+      },
+      "cv_macro_f1_mean": 0.2086509830662575,
+      "cv_macro_f1_std": 0.0004364132287760003,
+      "cv_weighted_f1_mean": 0.28515816191233856,
+      "cv_accuracy_mean": 0.45555555555555555,
+      "cv_train_macro_f1_mean": 0.20865137341798273,
+      "full_train_macro_f1": 0.20865139949109415,
+      "full_train_accuracy": 0.45555555555555555,
+      "fit_time_sec": 0.05
+    },
+    {
+      "name": "Logistic Regression",
+      "key": "logistic_regression",
+      "best_params": {
+        "C": 0.25,
+        "class_weight": null
+      },
+      "cv_macro_f1_mean": 0.77046952435725,
+      "cv_macro_f1_std": 0.010144317548555321,
+      "cv_weighted_f1_mean": 0.7693958252080838,
+      "cv_accuracy_mean": 0.7694444444444445,
+      "cv_train_macro_f1_mean": 0.803267055763232,
+      "full_train_macro_f1": 0.8008398512914554,
+      "full_train_accuracy": 0.7972222222222223,
+      "fit_time_sec": 1.14
+    },
+    {
+      "name": "Random Forest",
+      "key": "random_forest",
+      "best_params": {
+        "class_weight": "balanced",
+        "max_depth": 14,
+        "n_estimators": 150
+      },
+      "cv_macro_f1_mean": 0.8154452014154538,
+      "cv_macro_f1_std": 0.020712470873501528,
+      "cv_weighted_f1_mean": 0.81930735028093,
+      "cv_accuracy_mean": 0.81875,
+      "cv_train_macro_f1_mean": 1.0,
+      "full_train_macro_f1": 1.0,
+      "full_train_accuracy": 1.0,
+      "fit_time_sec": 18.96
+    },
+    {
+      "name": "Gradient Boosting",
+      "key": "gradient_boosting",
+      "best_params": {
+        "learning_rate": 0.1,
+        "max_depth": 3,
+        "n_estimators": 200
+      },
+      "cv_macro_f1_mean": 0.8116487817496741,
+      "cv_macro_f1_std": 0.023087968272699547,
+      "cv_weighted_f1_mean": 0.8173071643857552,
+      "cv_accuracy_mean": 0.8173611111111111,
+      "cv_train_macro_f1_mean": 0.9994756676517154,
+      "full_train_macro_f1": 0.9943700772008283,
+      "full_train_accuracy": 0.9944444444444445,
+      "fit_time_sec": 152.15
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "comparison": [
+    {
+      "name": "Dummy Classifier (Most Frequent Baseline)",
+      "key": "dummy_baseline",
+      "best_params": {
+        "strategy": "most_frequent"
+      },
+      "cv_macro_f1_mean": 0.2086509830662575,
+      "cv_macro_f1_std": 0.0004364132287760003,
+      "cv_weighted_f1_mean": 0.28515816191233856,
+      "cv_accuracy_mean": 0.45555555555555555,
+      "cv_train_macro_f1_mean": 0.20865137341798273,
+      "full_train_macro_f1": 0.20865139949109415,
+      "full_train_accuracy": 0.45555555555555555,
+      "fit_time_sec": 0.05,
+      "test_accuracy": 0.4556,
+      "test_macro_precision": 0.1519,
+      "test_macro_recall": 0.3333,
+      "test_macro_f1": 0.2087,
+      "test_weighted_f1": 0.2852,
+      "overfit_gap_macro_f1": 0.0
+    },
+    {
+      "name": "Logistic Regression",
+      "key": "logistic_regression",
+      "best_params": {
+        "C": 0.25,
+        "class_weight": null
+      },
+      "cv_macro_f1_mean": 0.77046952435725,
+      "cv_macro_f1_std": 0.010144317548555321,
+      "cv_weighted_f1_mean": 0.7693958252080838,
+      "cv_accuracy_mean": 0.7694444444444445,
+      "cv_train_macro_f1_mean": 0.803267055763232,
+      "full_train_macro_f1": 0.8008398512914554,
+      "full_train_accuracy": 0.7972222222222223,
+      "fit_time_sec": 1.14,
+      "test_accuracy": 0.7861,
+      "test_macro_precision": 0.7992,
+      "test_macro_recall": 0.7774,
+      "test_macro_f1": 0.7868,
+      "test_weighted_f1": 0.785,
+      "overfit_gap_macro_f1": 0.0328
+    },
+    {
+      "name": "Random Forest",
+      "key": "random_forest",
+      "best_params": {
+        "class_weight": "balanced",
+        "max_depth": 14,
+        "n_estimators": 150
+      },
+      "cv_macro_f1_mean": 0.8154452014154538,
+      "cv_macro_f1_std": 0.020712470873501528,
+      "cv_weighted_f1_mean": 0.81930735028093,
+      "cv_accuracy_mean": 0.81875,
+      "cv_train_macro_f1_mean": 1.0,
+      "full_train_macro_f1": 1.0,
+      "full_train_accuracy": 1.0,
+      "fit_time_sec": 18.96,
+      "test_accuracy": 0.8278,
+      "test_macro_precision": 0.8242,
+      "test_macro_recall": 0.8301,
+      "test_macro_f1": 0.8264,
+      "test_weighted_f1": 0.826,
+      "overfit_gap_macro_f1": 0.1846
+    },
+    {
+      "name": "Gradient Boosting",
+      "key": "gradient_boosting",
+      "best_params": {
+        "learning_rate": 0.1,
+        "max_depth": 3,
+        "n_estimators": 200
+      },
+      "cv_macro_f1_mean": 0.8116487817496741,
+      "cv_macro_f1_std": 0.023087968272699547,
+      "cv_weighted_f1_mean": 0.8173071643857552,
+      "cv_accuracy_mean": 0.8173611111111111,
+      "cv_train_macro_f1_mean": 0.9994756676517154,
+      "full_train_macro_f1": 0.9943700772008283,
+      "full_train_accuracy": 0.9944444444444445,
+      "fit_time_sec": 152.15,
+      "test_accuracy": 0.8194,
+      "test_macro_precision": 0.826,
+      "test_macro_recall": 0.8252,
+      "test_macro_f1": 0.8255,
+      "test_weighted_f1": 0.819,
+      "overfit_gap_macro_f1": 0.1878
+    }
+  ],
+  "selected_key": "random_forest",
+  "test_total": 360,
+  "test_errors": 62,
+  "error_cases": [
+    {
+      "pair_id": "PAIR_1343",
+      "job_category": "Software Engineer",
+      "job_title": "Backend Software Engineer",
+      "scenario_tag": "short_resume",
+      "expected": "Partially Suitable",
+      "actual": "Suitable",
+      "confidence": 0.555,
+      "true_cand_exp": 1.9,
+      "true_req_exp": 1.0,
+      "extracted_mand_cov": 0.75,
+      "extracted_cand_exp": 1.9,
+      "extracted_req_exp": 1.0,
+      "tfidf_word_cosine": 0.133,
+      "missing_mandatory": [
+        "Git"
+      ],
+      "matched_skills": [
+        "SQL",
+        "Data Structures & Algorithms",
+        "Java"
+      ]
+    },
+    {
+      "pair_id": "PAIR_0545",
+      "job_category": "Python Developer",
+      "job_title": "Python Developer",
+      "scenario_tag": "adjacent_role_transfer",
+      "expected": "Unsuitable",
+      "actual": "Partially Suitable",
+      "confidence": 0.529,
+      "true_cand_exp": 4.4,
+      "true_req_exp": 2.0,
+      "extracted_mand_cov": 0.667,
+      "extracted_cand_exp": 4.4,
+      "extracted_req_exp": 2.0,
+      "tfidf_word_cosine": 0.021,
+      "missing_mandatory": [
+        "Python"
+      ],
+      "matched_skills": [
+        "SQL",
+        "REST APIs"
+      ]
+    },
+    {
+      "pair_id": "PAIR_1100",
+      "job_category": "Data Analyst",
+      "job_title": "Data Analyst",
+      "scenario_tag": "good_exp_missing_mandatory",
+      "expected": "Partially Suitable",
+      "actual": "Suitable",
+      "confidence": 0.664,
+      "true_cand_exp": 1.8,
+      "true_req_exp": 0.0,
+      "extracted_mand_cov": 0.667,
+      "extracted_cand_exp": 1.8,
+      "extracted_req_exp": 0.0,
+      "tfidf_word_cosine": 0.084,
+      "missing_mandatory": [
+        "Data Visualization"
+      ],
+      "matched_skills": [
+        "SQL",
+        "Excel",
+        "Python",
+        "Power BI",
+        "Pandas",
+        "Tableau"
+      ]
+    },
+    {
+      "pair_id": "PAIR_0462",
+      "job_category": "Machine Learning Engineer",
+      "job_title": "Applied AI/ML Engineer",
+      "scenario_tag": "poorly_formatted",
+      "expected": "Partially Suitable",
+      "actual": "Suitable",
+      "confidence": 0.61,
+      "true_cand_exp": 0.0,
+      "true_req_exp": 0.0,
+      "extracted_mand_cov": 1.0,
+      "extracted_cand_exp": 0.0,
+      "extracted_req_exp": 0.0,
+      "tfidf_word_cosine": 0.178,
+      "missing_mandatory": [],
+      "matched_skills": [
+        "Machine Learning",
+        "Python",
+        "Scikit-learn",
+        "Docker",
+        "PyTorch"
+      ]
+    },
+    {
+      "pair_id": "PAIR_0355",
+      "job_category": "Data Scientist",
+      "job_title": "Quantitative ML Specialist",
+      "scenario_tag": "missing_exp",
+      "expected": "Partially Suitable",
+      "actual": "Suitable",
+      "confidence": 0.613,
+      "true_cand_exp": null,
+      "true_req_exp": 4.0,
+      "extracted_mand_cov": 0.8,
+      "extracted_cand_exp": null,
+      "extracted_req_exp": 4.0,
+      "tfidf_word_cosine": 0.166,
+      "missing_mandatory": [
+        "Pandas"
+      ],
+      "matched_skills": [
+        "Machine Learning",
+        "Python",
+        "Scikit-learn",
+        "Statistics"
+      ]
+    },
+    {
+      "pair_id": "PAIR_0693",
+      "job_category": "Web Developer",
+      "job_title": "Interactive UI Developer",
+      "scenario_tag": "unseen_job_title",
+      "expected": "Suitable",
+      "actual": "Partially Suitable",
+      "confidence": 0.551,
+      "true_cand_exp": 6.0,
+      "true_req_exp": 4.0,
+      "extracted_mand_cov": 0.667,
+      "extracted_cand_exp": 6.0,
+      "extracted_req_exp": 4.0,
+      "tfidf_word_cosine": 0.044,
+      "missing_mandatory": [
+        "HTML/CSS"
+      ],
+      "matched_skills": [
+        "JavaScript",
+        "React",
+        "Docker"
+      ]
+    }
+  ],
+  "category_metrics": [
+    {
+      "job_category": "Data Analyst",
+      "n_test": 45,
+      "accuracy": 0.8222,
+      "macro_f1": 0.85
+    },
+    {
+      "job_category": "Data Scientist",
+      "n_test": 45,
+      "accuracy": 0.8667,
+      "macro_f1": 0.8635
+    },
+    {
+      "job_category": "DevOps / Cloud Engineer",
+      "n_test": 45,
+      "accuracy": 0.8889,
+      "macro_f1": 0.8897
+    },
+    {
+      "job_category": "Java Developer",
+      "n_test": 45,
+      "accuracy": 0.7778,
+      "macro_f1": 0.7758
+    },
+    {
+      "job_category": "Machine Learning Engineer",
+      "n_test": 46,
+      "accuracy": 0.8043,
+      "macro_f1": 0.7997
+    },
+    {
+      "job_category": "Python Developer",
+      "n_test": 44,
+      "accuracy": 0.8636,
+      "macro_f1": 0.8452
+    },
+    {
+      "job_category": "Software Engineer",
+      "n_test": 45,
+      "accuracy": 0.8,
+      "macro_f1": 0.8003
+    },
+    {
+      "job_category": "Web Developer",
+      "n_test": 45,
+      "accuracy": 0.8,
+      "macro_f1": 0.7911
+    }
+  ]
+}

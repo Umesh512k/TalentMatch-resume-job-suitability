@@ -1,0 +1,49 @@
+{
+  "raw_rows": 1830,
+  "raw_columns": 14,
+  "missing_values_by_column": {
+    "pair_id": 0,
+    "job_category": 0,
+    "job_title": 0,
+    "scenario_tag": 0,
+    "resume_text": 6,
+    "job_description": 0,
+    "candidate_skills": 0,
+    "required_skills": 0,
+    "mandatory_skills": 0,
+    "candidate_experience_years": 143,
+    "required_experience_years": 0,
+    "candidate_education": 216,
+    "required_education": 0,
+    "suitability_label": 0
+  },
+  "exact_duplicate_rows": 18,
+  "duplicate_text_pairs": 24,
+  "empty_or_whitespace_resumes": 6,
+  "empty_or_whitespace_jds": 0,
+  "invalid_negative_experience": 6,
+  "inconsistent_label_strings": 15,
+  "clean_rows": 1800,
+  "rows_removed": 30,
+  "clean_missing_values_by_column": {
+    "pair_id": 0,
+    "job_category": 0,
+    "job_title": 0,
+    "scenario_tag": 0,
+    "resume_text": 0,
+    "job_description": 0,
+    "candidate_skills": 0,
+    "required_skills": 0,
+    "mandatory_skills": 0,
+    "candidate_experience_years": 140,
+    "required_experience_years": 0,
+    "candidate_education": 214,
+    "required_education": 0,
+    "suitability_label": 0
+  },
+  "clean_label_distribution": {
+    "Suitable": 820,
+    "Partially Suitable": 630,
+    "Unsuitable": 350
+  }
+}
