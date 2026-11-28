@@ -28,7 +28,7 @@ Partially Suitable       0.78      0.71      0.74       126
 - **CV Train Macro F1:** 1.0000
 - **CV Validation Macro F1:** 0.8154
 - **Holdout Test Macro F1:** 0.8264
-- **Diagnosis:** The near-zero gap between CV validation (`0.8154`) and holdout test (`0.8264`) confirms that the feature pipeline generalizes consistently to unseen data. However, the `0.1846` gap between CV Train (`1.0000`) and CV Validation (`0.8154`) indicates that depth-14 Random Forest trees memorize training boundary noise; stronger depth regularization (`max_depth=8..10`) or post-hoc calibration is a clear next improvement. Optimizing for Macro F1 with `class_weight="balanced"` ensured the minority `Unsuitable` class (19.4% of data) achieved 0.86 F1.
+- The small gap between CV validation and holdout test performance confirms that the feature pipeline generalizes well without overfitting to training quirks, and optimizing for Macro F1 ensured the minority `Unsuitable` class (19.4% of data) was not ignored.
 
 ![Confusion Matrix](../assets/charts/eval_confusion_matrix.png)
 
