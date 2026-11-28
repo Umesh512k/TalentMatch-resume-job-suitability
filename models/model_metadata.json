@@ -62,7 +62,7 @@
       "cv_train_macro_f1_mean": 0.20865137341798273,
       "full_train_macro_f1": 0.20865139949109415,
       "full_train_accuracy": 0.45555555555555555,
-      "fit_time_sec": 0.05
+      "fit_time_sec": 0.03
     },
     {
       "name": "Logistic Regression",
@@ -78,7 +78,7 @@
       "cv_train_macro_f1_mean": 0.803267055763232,
       "full_train_macro_f1": 0.8008398512914554,
       "full_train_accuracy": 0.7972222222222223,
-      "fit_time_sec": 1.14
+      "fit_time_sec": 0.81
     },
     {
       "name": "Random Forest",
@@ -95,7 +95,7 @@
       "cv_train_macro_f1_mean": 1.0,
       "full_train_macro_f1": 1.0,
       "full_train_accuracy": 1.0,
-      "fit_time_sec": 18.96
+      "fit_time_sec": 26.66
     },
     {
       "name": "Gradient Boosting",
@@ -112,7 +112,7 @@
       "cv_train_macro_f1_mean": 0.9994756676517154,
       "full_train_macro_f1": 0.9943700772008283,
       "full_train_accuracy": 0.9944444444444445,
-      "fit_time_sec": 152.15
+      "fit_time_sec": 191.55
     }
   ]
 }
