@@ -23,6 +23,8 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+BASE_DIR = Path(__file__).resolve().parent
+
 
 def _get_theme_tokens(dark_mode: bool) -> Dict[str, str]:
     if dark_mode:
@@ -793,7 +795,7 @@ def _styled_bar_chart(
 
 @st.cache_data(show_spinner=False)
 def _load_json_if_exists(path_str: str) -> Dict[str, Any] | None:
-    p = Path(path_str)
+    p = BASE_DIR / path_str
     if not p.exists():
         return None
     try:
@@ -1237,7 +1239,7 @@ def _render_analytics_tab(tokens: Dict[str, str]) -> None:
             unsafe_allow_html=True,
         )
 
-    charts_dir = Path("assets/charts")
+    charts_dir = BASE_DIR / "assets" / "charts"
     with st.expander("View Saved EDA & Evaluation Charts", expanded=False):
         chart_files = sorted(charts_dir.glob("*.png"))
         if not chart_files:
