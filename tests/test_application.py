@@ -12,7 +12,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from app import extract_text_from_pdf
+from app import PRESETS, extract_text_from_pdf
 
 APP_PATH = Path(__file__).resolve().parent.parent / "app.py"
 
@@ -67,15 +67,84 @@ def test_streamlit_dashboard_renders_and_predicts_via_apptest() -> None:
     assert len(at.exception) == 0
     assert len(at.tabs) == 3
 
-    # Load preset from sidebar, then click Analyse Candidate Suitability
-    load_btn = [b for b in at.button if b.label == "Load Selected Preset"][0]
-    load_btn.click().run(timeout=30)
+    # Verify Dark Mode toggle switches cleanly without exceptions
+    dark_toggle = [t for t in at.toggle if t.label == "Dark Mode"][0]
+    dark_toggle.set_value(True).run(timeout=30)
     assert len(at.exception) == 0
 
+    # Loading a sample JD must NEVER populate resume or allow prediction without a resume
+    jd_btn = [b for b in at.button if b.label == "Load Sample JD"][0]
+    jd_btn.click().run(timeout=30)
+    assert at.text_area(key="candidate_resume_input").value == ""
+    analyse_btn = [b for b in at.button if b.label == "Analyse Candidate Suitability"][0]
+    analyse_btn.click().run(timeout=30)
+    assert len(at.error) >= 1
+    assert len(at.info) == 0
+
+    # Once user provides a resume, prediction succeeds cleanly
+    sample_resume, _ = PRESETS["ML Engineer (Strong Match)"]
+    at.text_area(key="candidate_resume_input").set_value(sample_resume).run(timeout=30)
     analyse_btn = [b for b in at.button if b.label == "Analyse Candidate Suitability"][0]
     analyse_btn.click().run(timeout=30)
     assert len(at.exception) == 0
     assert len(at.info) >= 1
+
+
+def test_streamlit_blocks_prediction_when_no_resume_provided() -> None:
+    at = AppTest.from_file(str(APP_PATH)).run(timeout=30)
+    initial_df_count = len(at.dataframe)
+
+    # 1. Click Analyse without uploading or entering a resume
+    analyse_btn = [b for b in at.button if b.label == "Analyse Candidate Suitability"][0]
+    analyse_btn.click().run(timeout=30)
+    assert len(at.exception) == 0
+    assert len(at.error) >= 1
+    assert len(at.info) == 0
+
+    # 2. Fill JD in Batch tab, click Screen & Rank without uploaded resumes -> error & no new dataframe
+    fill_jd_btn = [b for b in at.button if b.label == "Fill Sample ML Engineer JD"][0]
+    fill_jd_btn.click().run(timeout=30)
+    batch_btn = [b for b in at.button if b.label == "Screen & Rank Candidates"][0]
+    batch_btn.click().run(timeout=30)
+    assert len(at.exception) == 0
+    assert len(at.error) >= 1
+    assert len(at.dataframe) == initial_df_count
+
+    # 3. After producing a prediction, clearing resume hides stale output
+    sample_resume, sample_jd = PRESETS["ML Engineer (Strong Match)"]
+    at.text_area(key="candidate_resume_input").set_value(sample_resume).run(timeout=30)
+    at.text_area(key="target_jd_input").set_value(sample_jd).run(timeout=30)
+    analyse_btn = [b for b in at.button if b.label == "Analyse Candidate Suitability"][0]
+    analyse_btn.click().run(timeout=30)
+    assert len(at.info) >= 1
+
+    clear_btn = [b for b in at.button if b.label == "Clear"][0]
+    clear_btn.click().run(timeout=30)
+    assert len(at.info) == 0
+
+
+def test_batch_ranking_and_analytics_tabs_end_to_end() -> None:
+    at = AppTest.from_file(str(APP_PATH)).run(timeout=30)
+    assert len(at.exception) == 0
+
+    # Tab 3 analytics tables should already be populated cleanly
+    assert len(at.dataframe) == 2
+
+    # Tab 2: Fill sample JD + enable built-in comparison pool -> Screen & Rank Candidates
+    fill_jd_btn = [b for b in at.button if b.label == "Fill Sample ML Engineer JD"][0]
+    fill_jd_btn.click().run(timeout=30)
+
+    demo_checkbox = [c for c in at.checkbox if "built-in sample resumes" in c.label][0]
+    demo_checkbox.set_value(True).run(timeout=30)
+
+    batch_btn = [b for b in at.button if b.label == "Screen & Rank Candidates"][0]
+    batch_btn.click().run(timeout=30)
+    assert len(at.exception) == 0
+    # 2 analytics tables + 1 new ranked shortlist table (8 rows)
+    assert len(at.dataframe) == 3
+    ranked_df = at.dataframe[0].value
+    assert len(ranked_df) == len(PRESETS)
+    assert list(ranked_df["Rank"]) == list(range(1, len(PRESETS) + 1))
 
 
 def test_streamlit_application_starts_headless(tmp_path: Path) -> None:
