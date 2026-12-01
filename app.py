@@ -1512,7 +1512,7 @@ def main() -> None:
             "Built by **Umesh C K**  \n"
             "[GitHub Profile](https://github.com/umesh512k) • "
             "[Repository](https://github.com/Umesh512k/TalentMatch-resume-job-suitability)  \n"
-            "Email: [gstran86@gmail.com](mailto:gstran86@gmail.com)"
+            "Email: [umeshck512@gmail.com](mailto:umeshck512@gmail.com)"
         )
 
     req_page = st.query_params.get("page", "")
@@ -1545,7 +1545,7 @@ def main() -> None:
             <span>
                 <a href="https://github.com/Umesh512k/TalentMatch-resume-job-suitability" target="_blank" rel="noopener">GitHub</a>
                 &nbsp;•&nbsp;
-                <a href="mailto:gstran86@gmail.com">Email</a>
+                <a href="mailto:umeshck512@gmail.com">Email</a>
                 &nbsp;•&nbsp;
                 <a href="#top">Back to Top</a>
                 &nbsp;•&nbsp;
