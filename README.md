@@ -1,5 +1,13 @@
 # TalentMatch AI — Resume & Job Description Suitability Prediction System
 
+[![Live App](https://img.shields.io/badge/Live%20App-Streamlit%20Cloud-2563eb?style=for-the-badge&logo=streamlit&logoColor=white)](https://talentmatch-resume-job-suitability-app-4ncwkw.streamlit.app/)
+[![Python](https://img.shields.io/badge/Python-3.13-0284c7?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Scikit-learn](https://img.shields.io/badge/Scikit--learn-1.8.0-f97316?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![Tests](https://img.shields.io/badge/Pytest-19%20Passed-10b981?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
+
+**Live Web App:** https://talentmatch-resume-job-suitability-app-4ncwkw.streamlit.app/  
+**Author:** Umesh C K ([@umesh512k](https://github.com/umesh512k)) • [umeshck512@gmail.com](mailto:umeshck512@gmail.com)
+
 An end-to-end, offline, reproducible machine learning application that evaluates candidate–job suitability from unstructured resumes (PDF or plain text) and job descriptions. Built as the **TalentMatch AI Resume-Job Suitability Platform**.
 
 ---
@@ -17,7 +25,7 @@ All predictions run **100% locally** using a persisted Scikit-learn `Pipeline` (
 
 ## Key Features
 - **Callable Python API (`predict.py`):** Exposes `predict(resume, job_description)` returning a strictly JSON-serializable dictionary with `matching_score`, `suitability`, `matched_skills`, `missing_mandatory_requirements`, `experience_assessment`, `qualification_assessment`, and `prediction_explanation`.
-- **Streamlit Web Application (`app.py`):** Supports PDF resume upload (`pypdf`), plain-text resume entry, job description input, validation/error messages, loading indicator, skill tags, and score breakdown chart.
+- **Streamlit Web Application (`app.py`):** Includes **Candidate Evaluator**, **Batch Shortlist Ranking** (multi-PDF or `---`-separated resumes), and **Skill Guide & Session Insights** with PDF extraction (`pypdf`), non-resume document detection, Light/Dark modes, mobile optimization, and alignment breakdown charts.
 - **Leakage-Free ML Pipeline (`src/feature_engineering.py`, `src/model_training.py`):** `PairFeatureExtractor`, `TruncatedSVD`, and `StandardScaler` fit strictly inside each 5-fold Stratified CV training split.
 - **Automated Verification (`tests/`):** Pytest suite covering dataset schema, preprocessing, feature shapes, model loading, `predict()` edge cases, PDF extraction, and headless Streamlit startup.
 
