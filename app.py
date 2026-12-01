@@ -32,54 +32,54 @@ def _get_theme_tokens(dark_mode: bool) -> Dict[str, str]:
     if dark_mode:
         return {
             "mode": "dark",
-            "bg": "#070b14",
-            "surface": "#0f172a",
-            "surface_alt": "#1e293b",
-            "surface_elevated": "#162033",
-            "border": "#263449",
-            "text": "#f8fafc",
+            "bg": "#0b1120",
+            "surface": "#111a2e",
+            "surface_alt": "#1a2640",
+            "surface_elevated": "#162238",
+            "border": "#2c3b59",
+            "text": "#f1f5f9",
             "text_muted": "#94a3b8",
-            "primary": "#6366f1",
-            "primary_hover": "#4f46e5",
-            "primary_grad": "linear-gradient(135deg, #4f46e5 0%, #2563eb 100%)",
-            "hero_grad": "linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #1d4ed8 100%)",
-            "hero_border": "#312e81",
-            "accent_soft": "rgba(99, 102, 241, 0.18)",
-            "accent_border": "rgba(129, 140, 248, 0.4)",
-            "accent_text": "#a5b4fc",
+            "primary": "#3b82f6",
+            "primary_hover": "#2563eb",
+            "primary_grad": "linear-gradient(135deg, #2563eb 0%, #0284c7 100%)",
+            "hero_grad": "linear-gradient(135deg, #0f172a 0%, #172554 55%, #1e3a8a 100%)",
+            "hero_border": "#2563eb",
+            "accent_soft": "rgba(59, 130, 246, 0.16)",
+            "accent_border": "rgba(96, 165, 250, 0.38)",
+            "accent_text": "#93c5fd",
             "ring_track": "#1e293b",
-            "suit_bg": "rgba(16, 185, 129, 0.16)",
-            "suit_fg": "#6ee7b7",
-            "suit_bd": "rgba(16, 185, 129, 0.42)",
-            "part_bg": "rgba(245, 158, 11, 0.16)",
-            "part_fg": "#fcd34d",
-            "part_bd": "rgba(245, 158, 11, 0.42)",
-            "unsuit_bg": "rgba(239, 68, 68, 0.16)",
-            "unsuit_fg": "#fca5a5",
-            "unsuit_bd": "rgba(239, 68, 68, 0.42)",
-            "miss_bg": "rgba(244, 63, 94, 0.16)",
+            "suit_bg": "rgba(16, 185, 129, 0.14)",
+            "suit_fg": "#34d399",
+            "suit_bd": "rgba(16, 185, 129, 0.4)",
+            "part_bg": "rgba(245, 158, 11, 0.14)",
+            "part_fg": "#fbbf24",
+            "part_bd": "rgba(245, 158, 11, 0.4)",
+            "unsuit_bg": "rgba(239, 68, 68, 0.14)",
+            "unsuit_fg": "#f87171",
+            "unsuit_bd": "rgba(239, 68, 68, 0.4)",
+            "miss_bg": "rgba(244, 63, 94, 0.14)",
             "miss_fg": "#fda4af",
-            "miss_bd": "rgba(244, 63, 94, 0.4)",
-            "shadow": "0 8px 24px rgba(0, 0, 0, 0.4)",
+            "miss_bd": "rgba(244, 63, 94, 0.38)",
+            "shadow": "0 8px 24px rgba(2, 6, 23, 0.55)",
             "chart_grid": "#1e293b",
         }
     return {
         "mode": "light",
-        "bg": "#f1f5f9",
+        "bg": "#f4f7fb",
         "surface": "#ffffff",
         "surface_alt": "#f8fafc",
         "surface_elevated": "#ffffff",
-        "border": "#dbe3ee",
+        "border": "#dce4f0",
         "text": "#0f172a",
         "text_muted": "#475569",
-        "primary": "#4f46e5",
-        "primary_hover": "#4338ca",
-        "primary_grad": "linear-gradient(135deg, #4f46e5 0%, #2563eb 100%)",
-        "hero_grad": "linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #4338ca 100%)",
+        "primary": "#2563eb",
+        "primary_hover": "#1d4ed8",
+        "primary_grad": "linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%)",
+        "hero_grad": "linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #1d4ed8 100%)",
         "hero_border": "#1e40af",
-        "accent_soft": "#eef2ff",
-        "accent_border": "#c7d2fe",
-        "accent_text": "#4338ca",
+        "accent_soft": "#eff6ff",
+        "accent_border": "#bfdbfe",
+        "accent_text": "#1d4ed8",
         "ring_track": "#e2e8f0",
         "suit_bg": "#ecfdf5",
         "suit_fg": "#047857",
@@ -222,23 +222,27 @@ def _build_css(t: Dict[str, str]) -> str:
         border-radius: 14px !important;
         box-shadow: {t["shadow"]};
     }}
-    [data-baseweb="textarea"],
-    [data-baseweb="base-input"] {{
+    [data-testid="stTextArea"] [data-baseweb="textarea"],
+    [data-testid="stTextInput"] [data-baseweb="input"] {{
         background-color: {t["surface_alt"]} !important;
         border: 1px solid {t["border"]} !important;
         border-radius: 10px !important;
         overflow: hidden !important;
     }}
-    [data-baseweb="textarea"]:focus-within,
-    [data-baseweb="base-input"]:focus-within,
+    [data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within,
+    [data-testid="stTextInput"] [data-baseweb="input"]:focus-within,
     [data-baseweb="select"] > div:focus-within {{
         border-color: {t["primary"]} !important;
         box-shadow: 0 0 0 2px {t["accent_soft"]} !important;
     }}
-    [data-baseweb="textarea"] textarea,
-    [data-baseweb="base-input"] input {{
-        background-color: transparent !important;
+    [data-testid="stTextArea"] [data-baseweb="textarea"] > div,
+    [data-testid="stTextArea"] textarea,
+    [data-testid="stTextInput"] [data-baseweb="base-input"],
+    [data-testid="stTextInput"] [data-baseweb="base-input"] > div,
+    [data-testid="stTextInput"] input {{
+        background-color: {t["surface_alt"]} !important;
         color: {t["text"]} !important;
+        -webkit-text-fill-color: {t["text"]} !important;
         border: none !important;
         outline: none !important;
         box-shadow: none !important;
@@ -247,6 +251,7 @@ def _build_css(t: Dict[str, str]) -> str:
     }}
     textarea::placeholder, input::placeholder {{
         color: {t["text_muted"]} !important;
+        -webkit-text-fill-color: {t["text_muted"]} !important;
         opacity: 0.85 !important;
     }}
     [data-baseweb="select"] > div div,
@@ -505,16 +510,19 @@ def _build_css(t: Dict[str, str]) -> str:
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 0.4rem;
+        gap: 0.5rem;
+        margin-bottom: 0.45rem;
     }}
     .card-tag {{
         background: {t["accent_soft"]};
         color: {t["accent_text"]};
         border: 1px solid {t["accent_border"]};
-        padding: 0.18rem 0.6rem;
+        padding: 0.2rem 0.65rem;
         border-radius: 999px;
         font-size: 0.72rem;
         font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
     }}
 
     /* Executive Result Card */
