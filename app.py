@@ -222,6 +222,21 @@ def _build_css(t: Dict[str, str]) -> str:
         border-radius: 14px !important;
         box-shadow: {t["shadow"]};
     }}
+    [data-testid="stTextArea"] div,
+    [data-testid="stTextArea"] textarea,
+    [data-testid="stTextInput"] div,
+    [data-testid="stTextInput"] input {{
+        background-color: {t["surface_alt"]} !important;
+        color: {t["text"]} !important;
+        -webkit-text-fill-color: {t["text"]} !important;
+        border: none !important;
+        border-color: transparent !important;
+        outline: none !important;
+        box-shadow: none !important;
+        caret-color: {t["text"]} !important;
+    }}
+    [data-testid="stTextArea"] [data-testid="stTextAreaRootElement"],
+    [data-testid="stTextInput"] [data-testid="stTextInputRootElement"],
     [data-testid="stTextArea"] [data-baseweb="textarea"],
     [data-testid="stTextInput"] [data-baseweb="input"] {{
         background-color: {t["surface_alt"]} !important;
@@ -229,25 +244,19 @@ def _build_css(t: Dict[str, str]) -> str:
         border-radius: 10px !important;
         overflow: hidden !important;
     }}
-    [data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within,
-    [data-testid="stTextInput"] [data-baseweb="input"]:focus-within,
+    [data-testid="stTextArea"] [data-testid="stTextAreaRootElement"] > div,
+    [data-testid="stTextInput"] [data-testid="stTextInputRootElement"] > div {{
+        border: none !important;
+        box-shadow: none !important;
+    }}
+    [data-testid="stTextArea"] textarea {{
+        resize: none !important;
+    }}
+    [data-testid="stTextArea"] [data-testid="stTextAreaRootElement"]:focus-within,
+    [data-testid="stTextInput"] [data-testid="stTextInputRootElement"]:focus-within,
     [data-baseweb="select"] > div:focus-within {{
         border-color: {t["primary"]} !important;
         box-shadow: 0 0 0 2px {t["accent_soft"]} !important;
-    }}
-    [data-testid="stTextArea"] [data-baseweb="textarea"] > div,
-    [data-testid="stTextArea"] textarea,
-    [data-testid="stTextInput"] [data-baseweb="base-input"],
-    [data-testid="stTextInput"] [data-baseweb="base-input"] > div,
-    [data-testid="stTextInput"] input {{
-        background-color: {t["surface_alt"]} !important;
-        color: {t["text"]} !important;
-        -webkit-text-fill-color: {t["text"]} !important;
-        border: none !important;
-        outline: none !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        caret-color: {t["text"]} !important;
     }}
     textarea::placeholder, input::placeholder {{
         color: {t["text_muted"]} !important;
@@ -323,11 +332,12 @@ def _build_css(t: Dict[str, str]) -> str:
         color: {t["text_muted"]} !important;
     }}
     [data-testid="stDataFrame"] {{
+        background-color: {t["surface"]} !important;
         border: 1px solid {t["border"]} !important;
         border-radius: 10px !important;
         overflow: hidden !important;
     }}
-    {"[data-testid='stDataFrame'] > div { filter: invert(0.91) hue-rotate(180deg); }" if t["mode"] == "dark" else ""}
+    {"[data-testid='stDataFrame'] > div { filter: invert(0.90) sepia(0.22) hue-rotate(185deg) saturate(1.45); }" if t["mode"] == "dark" else ""}
 
     /* Buttons */
     button[kind="secondary"],
@@ -1403,7 +1413,16 @@ def _render_insights_tab(tokens: Dict[str, str]) -> None:
             alias_df["Canonical Skill"].str.lower().str.contains(q, regex=False)
             | alias_df["Recognized Aliases"].str.lower().str.contains(q, regex=False)
         ]
-    st.dataframe(alias_df, width="stretch", hide_index=True, height=260)
+    st.dataframe(
+        alias_df,
+        width="stretch",
+        hide_index=True,
+        height=260,
+        column_config={
+            "Canonical Skill": st.column_config.TextColumn("Canonical Skill", width="medium"),
+            "Recognized Aliases": st.column_config.TextColumn("Recognized Aliases", width="large"),
+        },
+    )
 
     st.subheader("How TalentMatch Evaluates Candidates")
     guides = [
