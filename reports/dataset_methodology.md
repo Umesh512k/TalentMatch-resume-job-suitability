@@ -1,7 +1,7 @@
 # Dataset Research and Preparation Methodology
 
 ## 1. Independent Research & Source Assessment
-CampusPe does not provide training data for this assignment. Before constructing a dataset, we evaluated standard public alternatives:
+No pre-labeled training dataset is provided externally for this problem. Before constructing a dataset, we evaluated standard public alternatives:
 - **Public resume text classification datasets (e.g., Kaggle Resume Dataset):** Typically contain single-column resumes mapped to broad job category strings (`Data Science`, `Java Developer`), **without** paired job descriptions, mandatory vs. optional skill distinctions, or three-tier suitability ground-truth labels (`Suitable`, `Partially Suitable`, `Unsuitable`).
 - **Public job-matching benchmarks:** Often rely on proprietary platform logs, lack explicit missing-vs-mismatch scenarios, or have restrictive non-reproducible scraping origins.
 

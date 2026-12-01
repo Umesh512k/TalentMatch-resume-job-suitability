@@ -79,7 +79,8 @@ def test_streamlit_dashboard_renders_and_predicts_via_apptest() -> None:
     analyse_btn = [b for b in at.button if b.label == "Analyse Candidate Suitability"][0]
     analyse_btn.click().run(timeout=30)
     assert len(at.error) >= 1
-    assert len(at.info) == 0
+    # Tab 3 displays a single empty-session prompt via st.info; no single-candidate prediction info banner should appear
+    assert len(at.info) == 1
 
     # Once user provides a resume, prediction succeeds cleanly
     sample_resume, _ = PRESETS["ML Engineer (Strong Match)"]
@@ -87,21 +88,24 @@ def test_streamlit_dashboard_renders_and_predicts_via_apptest() -> None:
     analyse_btn = [b for b in at.button if b.label == "Analyse Candidate Suitability"][0]
     analyse_btn.click().run(timeout=30)
     assert len(at.exception) == 0
-    assert len(at.info) >= 1
+    assert any("**Prediction Explanation**" in m.value for m in at.markdown)
+    assert len(at.info) == 1
 
 
 def test_streamlit_blocks_prediction_when_no_resume_provided() -> None:
     at = AppTest.from_file(str(APP_PATH)).run(timeout=30)
+    # Initial state has 1 static Skill Alias table in Tab 3 and zero ranked tables
     initial_df_count = len(at.dataframe)
+    assert initial_df_count == 1
 
     # 1. Click Analyse without uploading or entering a resume
     analyse_btn = [b for b in at.button if b.label == "Analyse Candidate Suitability"][0]
     analyse_btn.click().run(timeout=30)
     assert len(at.exception) == 0
     assert len(at.error) >= 1
-    assert len(at.info) == 0
+    assert len(at.info) == 1  # Only Tab 3's empty-session info prompt, no prediction explanation
 
-    # 2. Fill JD in Batch tab, click Screen & Rank without uploaded resumes -> error & no new dataframe
+    # 2. Fill JD in Batch tab, click Screen & Rank without uploaded/pasted resumes -> error & no new table
     fill_jd_btn = [b for b in at.button if b.label == "Fill Sample ML Engineer JD"][0]
     fill_jd_btn.click().run(timeout=30)
     batch_btn = [b for b in at.button if b.label == "Screen & Rank Candidates"][0]
@@ -120,6 +124,7 @@ def test_streamlit_blocks_prediction_when_no_resume_provided() -> None:
 
     clear_btn = [b for b in at.button if b.label == "Clear"][0]
     clear_btn.click().run(timeout=30)
+    # Only Tab 3's session info (now a dataframe is added to Tab 3 for eval_history)
     assert len(at.info) == 0
 
 
@@ -127,24 +132,25 @@ def test_batch_ranking_and_analytics_tabs_end_to_end() -> None:
     at = AppTest.from_file(str(APP_PATH)).run(timeout=30)
     assert len(at.exception) == 0
 
-    # Tab 3 analytics tables should already be populated cleanly
-    assert len(at.dataframe) == 2
+    # Tab 3 Skill Alias table should be populated cleanly
+    assert len(at.dataframe) == 1
 
-    # Tab 2: Fill sample JD + enable built-in comparison pool -> Screen & Rank Candidates
+    # Tab 2: Fill sample JD + paste 2 candidate resumes separated by --- -> Screen & Rank Candidates
     fill_jd_btn = [b for b in at.button if b.label == "Fill Sample ML Engineer JD"][0]
     fill_jd_btn.click().run(timeout=30)
 
-    demo_checkbox = [c for c in at.checkbox if "built-in sample resumes" in c.label][0]
-    demo_checkbox.set_value(True).run(timeout=30)
+    r1, _ = PRESETS["ML Engineer (Strong Match)"]
+    r2, _ = PRESETS["Unrelated Profile (Sales -> DevOps)"]
+    at.text_area(key="batch_pasted_resumes").set_value(f"{r1}\n---\n{r2}").run(timeout=30)
 
     batch_btn = [b for b in at.button if b.label == "Screen & Rank Candidates"][0]
     batch_btn.click().run(timeout=30)
     assert len(at.exception) == 0
-    # 2 analytics tables + 1 new ranked shortlist table (8 rows)
+    # 1 batch ranked shortlist table + 1 Tab 3 Session Overview table + 1 Tab 3 Skill Alias table
     assert len(at.dataframe) == 3
     ranked_df = at.dataframe[0].value
-    assert len(ranked_df) == len(PRESETS)
-    assert list(ranked_df["Rank"]) == list(range(1, len(PRESETS) + 1))
+    assert len(ranked_df) == 2
+    assert list(ranked_df["Rank"]) == [1, 2]
 
 
 def test_streamlit_application_starts_headless(tmp_path: Path) -> None:

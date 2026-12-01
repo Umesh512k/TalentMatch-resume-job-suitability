@@ -1,6 +1,6 @@
-# CampusPe Assignment Requirement Traceability Matrix
+# TalentMatch AI Requirement Traceability Matrix
 
-Primary specification: CampusPe AI/ML Internship | Technical Assignment PDF (Pages 1–2).
+Primary specification: TalentMatch AI Resume-Job Suitability Technical Specification.
 
 | ID | Assignment Section | Requirement Summary | Implementation File(s) | Implementation Approach | Verification Method | Status |
 |---|---|---|---|---|---|---|

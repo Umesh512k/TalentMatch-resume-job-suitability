@@ -1,1 +1,1 @@
-"""CampusPe Resume-Job Suitability Prediction package."""
+"""TalentMatch AI Resume-Job Suitability Prediction package."""

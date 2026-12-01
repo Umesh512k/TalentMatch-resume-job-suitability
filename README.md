@@ -1,6 +1,6 @@
-# CampusPe Resume & Job Description Suitability Prediction System
+# TalentMatch AI — Resume & Job Description Suitability Prediction System
 
-An end-to-end, offline, reproducible machine learning application that evaluates candidate–job suitability from unstructured resumes (PDF or plain text) and job descriptions. Built for the **CampusPe AI/ML Internship Technical Assignment**.
+An end-to-end, offline, reproducible machine learning application that evaluates candidate–job suitability from unstructured resumes (PDF or plain text) and job descriptions. Built as the **TalentMatch AI Resume-Job Suitability Platform**.
 
 ---
 
@@ -35,7 +35,7 @@ All predictions run **100% locally** using a persisted Scikit-learn `Pipeline` (
 
 ## Architecture & Project Structure
 ```text
-CampusPe_Resume_Matching/
+TalentMatch_AI/
 |-- app.py                          # Streamlit web application
 |-- predict.py                      # Standalone predict(resume, job_description) API
 |-- train.py                        # Reproducible end-to-end training & evaluation runner
@@ -87,7 +87,7 @@ CampusPe_Resume_Matching/
 ---
 
 ## Dataset Sources & Preparation Methodology
-CampusPe does not provide training data. Public resume datasets (such as Kaggle category-only resume datasets) lack paired job descriptions, mandatory vs. optional requirements, and missing-vs-mismatch labels. Therefore, we built a reproducible synthetic dataset generator (`src/data_generation.py`, `seed=42`) producing **1,830 raw pairs** and **1,800 cleaned unique pairs** across 8 technical job categories plus unseen hybrid job titles and emerging skills (`Polars`, `DuckDB`, `LangGraph`, `Rust`). **All labels are synthetic and are not real employer decisions.**
+No pre-labeled training dataset is bundled externally. Public resume datasets (such as Kaggle category-only resume datasets) lack paired job descriptions, mandatory vs. optional requirements, and missing-vs-mismatch labels. Therefore, we built a reproducible synthetic dataset generator (`src/data_generation.py`, `seed=42`) producing **1,830 raw pairs** and **1,800 cleaned unique pairs** across 8 technical job categories plus unseen hybrid job titles and emerging skills (`Polars`, `DuckDB`, `LangGraph`, `Rust`). **All labels are synthetic and are not real employer decisions.**
 
 `src/data_preparation.py` audits and cleans the raw data:
 - Normalized 15 inconsistent label strings
@@ -117,10 +117,10 @@ Models were tuned via **5-fold Stratified Cross-Validation** on the 80% training
 |---|---|---:|---:|---:|---:|
 | Dummy Classifier (Baseline) | `{'strategy': 'most_frequent'}` | 0.2087 | 0.4556 | 0.2087 | 0.2852 |
 | Logistic Regression | `{'C': 0.25, 'class_weight': None}` | 0.7705 | 0.7861 | 0.7868 | 0.7850 |
-| **Random Forest (Selected)** | `{'class_weight': 'balanced', 'max_depth': 14, 'n_estimators': 150}` | **0.8154** | **0.8278** | **0.8264** | **0.8260** |
+| **Random Forest (Selected)** | `{'class_weight': None, 'max_depth': 12, 'min_samples_leaf': 2, 'n_estimators': 250}` | **0.8118** | **0.8194** | **0.8181** | **0.8177** |
 | Gradient Boosting | `{'learning_rate': 0.1, 'max_depth': 3, 'n_estimators': 200}` | 0.8116 | 0.8194 | 0.8255 | 0.8190 |
 
-Holdout per-class F1 (`Random Forest`): `Unsuitable = 0.86`, `Partially Suitable = 0.74`, `Suitable = 0.87`. Detailed analysis and 6 error/challenging test cases are documented in [reports/evaluation_report.md](reports/evaluation_report.md) and [reports/error_analysis.md](reports/error_analysis.md).
+Holdout per-class F1 (`Random Forest`): `Unsuitable = 0.85`, `Partially Suitable = 0.74`, `Suitable = 0.87`. Detailed analysis and 6 error/challenging test cases are documented in [reports/evaluation_report.md](reports/evaluation_report.md) and [reports/error_analysis.md](reports/error_analysis.md).
 
 ---
 
@@ -177,9 +177,9 @@ bounded within class consistency bands (`Suitable: 70–100`, `Partially Suitabl
 
 ## Assumptions, Limitations & Critical Thinking
 - Assumptions & limitations: [reports/limitations.md](reports/limitations.md)
-- Answers to all 6 CampusPe Critical Thinking questions: [reports/critical_thinking.md](reports/critical_thinking.md)
+- Answers to all 6 Critical Thinking & Reliability questions: [reports/critical_thinking.md](reports/critical_thinking.md)
 
 ---
 
 ## AI Usage Disclosure
-In accordance with CampusPe Assignment Section 6 & 7: an AI coding assistant (Antigravity / Gemini) was used to accelerate modular code scaffolding, documentation drafting, and test creation. Every dataset generation rule, preprocessing regex, cross-validation pipeline, evaluation chart, and automated test was independently executed and verified locally on Python 3.13, with all reported numbers taken directly from actual command outputs.
+An AI coding assistant (Antigravity / Gemini) was used to accelerate modular code scaffolding, documentation drafting, and test creation. Every dataset generation rule, preprocessing regex, cross-validation pipeline, evaluation chart, and automated test was independently executed and verified locally on Python 3.13, with all reported numbers taken directly from actual command outputs.

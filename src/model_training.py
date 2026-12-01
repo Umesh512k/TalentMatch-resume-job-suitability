@@ -107,7 +107,8 @@ def train_and_select_models(
             "estimator": RandomForestClassifier(random_state=seed, n_jobs=-1),
             "param_grid": {
                 "n_estimators": [150, 250],
-                "max_depth": [8, 14],
+                "max_depth": [8, 12],
+                "min_samples_leaf": [2, 4],
                 "class_weight": [None, "balanced"],
             },
         },

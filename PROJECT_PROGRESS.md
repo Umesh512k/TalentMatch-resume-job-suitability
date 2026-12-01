@@ -1,7 +1,7 @@
 # Project Progress Log
 
 ## Phase 1: Assignment Inspection & Workspace Setup (Completed)
-- Inspected the attached 2-page CampusPe AI/ML Internship Technical Assignment PDF.
+- Inspected the initial 2-page Technical Specification for the AI/ML Resume-Job Suitability system.
 - Verified local Python (`3.13.7`) and Git (`2.53.0`), and installed `pypdf`, `streamlit`, `pytest`, and `nbformat`.
 - Created `REQUIREMENT_TRACEABILITY.md`, `TECHNICAL_DECISIONS.md`, `.gitignore`, and `requirements.txt`.
 

@@ -2,11 +2,11 @@
 
 ## 1. Local Offline ML Architecture (No Paid APIs)
 - **Decision:** Use Python, Scikit-learn, TF-IDF (`TfidfVectorizer`), TruncatedSVD (LSA), and structured NLP feature extraction rather than external LLM APIs.
-- **Reason:** Assignment Section 6 prohibits requiring paid APIs, and Section 2D requires genuine supervised ML rather than relying on external LLM responses or purely hand-written rules. Local `joblib`-serialized models ensure fast, deterministic, offline inference during CampusPe's independent evaluation.
+- **Reason:** Project guidelines prohibit requiring paid APIs, and genuine supervised ML is required rather than relying on external LLM responses or purely hand-written rules. Local `joblib`-serialized models ensure fast, deterministic, offline inference during independent evaluation.
 
 ## 2. Dataset Strategy: Transparent Synthetic Dataset Generation
 - **Decision:** Build a reproducible, multi-scenario synthetic dataset (`src/data_generation.py`, seed `42`) with realistic noise, missing fields, skill aliases, and multi-factor probabilistic ground-truth rules rather than fabricating real employer labels.
-- **Reason:** CampusPe does not provide training data, and public resume datasets rarely contain paired `(resume, job_description, suitability_label, mandatory_skills)` annotations with explicit missing-vs-mismatch scenarios. All labels are explicitly disclosed as synthetic.
+- **Reason:** No pre-labeled paired training dataset is provided, and public resume datasets rarely contain paired `(resume, job_description, suitability_label, mandatory_skills)` annotations with explicit missing-vs-mismatch scenarios. All labels are explicitly disclosed as synthetic.
 
 ## 3. Leakage-Free Scikit-learn Pipeline Design (`src/feature_engineering.py`)
 - **Decision:** Implement `PairFeatureExtractor` as a custom Scikit-learn `BaseEstimator, TransformerMixin` wrapped inside `Pipeline([("features", ...), ("scaler", StandardScaler()), ("clf", ...)])`.

@@ -253,7 +253,7 @@ def evaluate_and_report(
     comp_lines.append(
         f"\n## Final Model Selection\n"
         f"- **Selected Model:** `{winner['name']}`\n"
-        f"- **Why Selected:** Achieved the highest 5-fold CV Macro F1 (`{winner['cv_macro_f1_mean']:.4f}`) and highest holdout Test Macro F1 (`{winner['test_macro_f1']:.4f}`) with strong minority-class recall (`Unsuitable` and `Partially Suitable`). Note that while its full-train Macro F1 (`{winner['cv_train_macro_f1_mean']:.4f}`) shows high variance on training trees compared to Logistic Regression (`{comparison_rows[1]['cv_train_macro_f1_mean']:.4f}`), its CV-to-Test generalization (`{winner['cv_macro_f1_mean']:.4f}` -> `{winner['test_macro_f1']:.4f}`) remains stable.\n"
+        f"- **Why Selected:** Achieved the highest 5-fold CV Macro F1 (`{winner['cv_macro_f1_mean']:.4f}`) — our leak-free selection criterion — and strong holdout Test Macro F1 (`{winner['test_macro_f1']:.4f}`) while maintaining stable CV-to-Test generalization (`{winner['cv_macro_f1_mean']:.4f}` -> `{winner['test_macro_f1']:.4f}`) and much faster tuning than Gradient Boosting.\n"
         f"\n![Model Comparison](../assets/charts/eval_model_comparison.png)\n"
     )
     (reports_path / "model_comparison.md").write_text("\n".join(comp_lines), encoding="utf-8")

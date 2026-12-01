@@ -1,6 +1,6 @@
 """Reproducible synthetic dataset generator for Resume-Job Suitability Prediction.
 
-Clearly disclosed as synthetic data because CampusPe does not provide training data.
+Clearly disclosed as synthetic data because no labeled external training dataset is bundled with the project.
 Generates realistic, varied (resume_text, job_description) pairs across multiple job
 categories, difficulty scenarios, skill aliases, missing information, and noisy text.
 """

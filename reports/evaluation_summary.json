@@ -35,7 +35,7 @@
       "cv_train_macro_f1_mean": 0.803267055763232,
       "full_train_macro_f1": 0.8008398512914554,
       "full_train_accuracy": 0.7972222222222223,
-      "fit_time_sec": 0.81,
+      "fit_time_sec": 0.91,
       "test_accuracy": 0.7861,
       "test_macro_precision": 0.7992,
       "test_macro_recall": 0.7774,
@@ -47,24 +47,25 @@
       "name": "Random Forest",
       "key": "random_forest",
       "best_params": {
-        "class_weight": "balanced",
-        "max_depth": 14,
-        "n_estimators": 150
+        "class_weight": null,
+        "max_depth": 12,
+        "min_samples_leaf": 2,
+        "n_estimators": 250
       },
-      "cv_macro_f1_mean": 0.8154452014154538,
-      "cv_macro_f1_std": 0.020712470873501528,
-      "cv_weighted_f1_mean": 0.81930735028093,
-      "cv_accuracy_mean": 0.81875,
-      "cv_train_macro_f1_mean": 1.0,
-      "full_train_macro_f1": 1.0,
-      "full_train_accuracy": 1.0,
-      "fit_time_sec": 26.66,
-      "test_accuracy": 0.8278,
-      "test_macro_precision": 0.8242,
-      "test_macro_recall": 0.8301,
-      "test_macro_f1": 0.8264,
-      "test_weighted_f1": 0.826,
-      "overfit_gap_macro_f1": 0.1846
+      "cv_macro_f1_mean": 0.8118426709456263,
+      "cv_macro_f1_std": 0.023459813835454067,
+      "cv_weighted_f1_mean": 0.8162631589985017,
+      "cv_accuracy_mean": 0.8159722222222223,
+      "cv_train_macro_f1_mean": 0.9908669492290623,
+      "full_train_macro_f1": 0.9883989248118134,
+      "full_train_accuracy": 0.9881944444444445,
+      "fit_time_sec": 32.11,
+      "test_accuracy": 0.8194,
+      "test_macro_precision": 0.8169,
+      "test_macro_recall": 0.8206,
+      "test_macro_f1": 0.8181,
+      "test_weighted_f1": 0.8177,
+      "overfit_gap_macro_f1": 0.179
     },
     {
       "name": "Gradient Boosting",
@@ -81,7 +82,7 @@
       "cv_train_macro_f1_mean": 0.9994756676517154,
       "full_train_macro_f1": 0.9943700772008283,
       "full_train_accuracy": 0.9944444444444445,
-      "fit_time_sec": 191.55,
+      "fit_time_sec": 137.0,
       "test_accuracy": 0.8194,
       "test_macro_precision": 0.826,
       "test_macro_recall": 0.8252,
@@ -92,8 +93,31 @@
   ],
   "selected_key": "random_forest",
   "test_total": 360,
-  "test_errors": 62,
+  "test_errors": 65,
   "error_cases": [
+    {
+      "pair_id": "PAIR_0454",
+      "job_category": "Machine Learning Engineer",
+      "job_title": "Applied AI/ML Engineer",
+      "scenario_tag": "adjacent_role_transfer",
+      "expected": "Partially Suitable",
+      "actual": "Unsuitable",
+      "confidence": 0.472,
+      "true_cand_exp": 2.9,
+      "true_req_exp": 1.0,
+      "extracted_mand_cov": 0.5,
+      "extracted_cand_exp": 2.9,
+      "extracted_req_exp": 1.0,
+      "tfidf_word_cosine": 0.039,
+      "missing_mandatory": [
+        "Python",
+        "Scikit-learn"
+      ],
+      "matched_skills": [
+        "Machine Learning",
+        "Docker"
+      ]
+    },
     {
       "pair_id": "PAIR_1343",
       "job_category": "Software Engineer",
@@ -101,7 +125,7 @@
       "scenario_tag": "short_resume",
       "expected": "Partially Suitable",
       "actual": "Suitable",
-      "confidence": 0.555,
+      "confidence": 0.553,
       "true_cand_exp": 1.9,
       "true_req_exp": 1.0,
       "extracted_mand_cov": 0.75,
@@ -118,25 +142,26 @@
       ]
     },
     {
-      "pair_id": "PAIR_0545",
-      "job_category": "Python Developer",
-      "job_title": "Python Developer",
-      "scenario_tag": "adjacent_role_transfer",
-      "expected": "Unsuitable",
+      "pair_id": "PAIR_1103",
+      "job_category": "Software Engineer",
+      "job_title": "SDE-1",
+      "scenario_tag": "missing_exp",
+      "expected": "Suitable",
       "actual": "Partially Suitable",
-      "confidence": 0.529,
-      "true_cand_exp": 4.4,
-      "true_req_exp": 2.0,
-      "extracted_mand_cov": 0.667,
-      "extracted_cand_exp": 4.4,
-      "extracted_req_exp": 2.0,
-      "tfidf_word_cosine": 0.021,
-      "missing_mandatory": [
-        "Python"
-      ],
+      "confidence": 0.5,
+      "true_cand_exp": null,
+      "true_req_exp": 4.0,
+      "extracted_mand_cov": 1.0,
+      "extracted_cand_exp": null,
+      "extracted_req_exp": 4.0,
+      "tfidf_word_cosine": 0.151,
+      "missing_mandatory": [],
       "matched_skills": [
         "SQL",
-        "REST APIs"
+        "REST APIs",
+        "Data Structures & Algorithms",
+        "AWS",
+        "Java"
       ]
     },
     {
@@ -146,7 +171,7 @@
       "scenario_tag": "good_exp_missing_mandatory",
       "expected": "Partially Suitable",
       "actual": "Suitable",
-      "confidence": 0.664,
+      "confidence": 0.654,
       "true_cand_exp": 1.8,
       "true_req_exp": 0.0,
       "extracted_mand_cov": 0.667,
@@ -172,7 +197,7 @@
       "scenario_tag": "poorly_formatted",
       "expected": "Partially Suitable",
       "actual": "Suitable",
-      "confidence": 0.61,
+      "confidence": 0.579,
       "true_cand_exp": 0.0,
       "true_req_exp": 0.0,
       "extracted_mand_cov": 1.0,
@@ -189,37 +214,13 @@
       ]
     },
     {
-      "pair_id": "PAIR_0355",
-      "job_category": "Data Scientist",
-      "job_title": "Quantitative ML Specialist",
-      "scenario_tag": "missing_exp",
-      "expected": "Partially Suitable",
-      "actual": "Suitable",
-      "confidence": 0.613,
-      "true_cand_exp": null,
-      "true_req_exp": 4.0,
-      "extracted_mand_cov": 0.8,
-      "extracted_cand_exp": null,
-      "extracted_req_exp": 4.0,
-      "tfidf_word_cosine": 0.166,
-      "missing_mandatory": [
-        "Pandas"
-      ],
-      "matched_skills": [
-        "Machine Learning",
-        "Python",
-        "Scikit-learn",
-        "Statistics"
-      ]
-    },
-    {
       "pair_id": "PAIR_0693",
       "job_category": "Web Developer",
       "job_title": "Interactive UI Developer",
       "scenario_tag": "unseen_job_title",
       "expected": "Suitable",
       "actual": "Partially Suitable",
-      "confidence": 0.551,
+      "confidence": 0.512,
       "true_cand_exp": 6.0,
       "true_req_exp": 4.0,
       "extracted_mand_cov": 0.667,
@@ -253,19 +254,19 @@
       "job_category": "DevOps / Cloud Engineer",
       "n_test": 45,
       "accuracy": 0.8889,
-      "macro_f1": 0.8897
+      "macro_f1": 0.8926
     },
     {
       "job_category": "Java Developer",
       "n_test": 45,
       "accuracy": 0.7778,
-      "macro_f1": 0.7758
+      "macro_f1": 0.7703
     },
     {
       "job_category": "Machine Learning Engineer",
       "n_test": 46,
-      "accuracy": 0.8043,
-      "macro_f1": 0.7997
+      "accuracy": 0.7826,
+      "macro_f1": 0.7715
     },
     {
       "job_category": "Python Developer",
@@ -276,14 +277,14 @@
     {
       "job_category": "Software Engineer",
       "n_test": 45,
-      "accuracy": 0.8,
-      "macro_f1": 0.8003
+      "accuracy": 0.7778,
+      "macro_f1": 0.7833
     },
     {
       "job_category": "Web Developer",
       "n_test": 45,
-      "accuracy": 0.8,
-      "macro_f1": 0.7911
+      "accuracy": 0.7778,
+      "macro_f1": 0.7719
     }
   ]
 }

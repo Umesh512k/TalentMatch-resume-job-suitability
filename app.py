@@ -1,4 +1,4 @@
-"""CampusPe TalentMatch — Professional Responsive Recruitment Analytics Web App."""
+"""TalentMatch AI — Responsive Recruitment Analytics & Candidate Suitability Web App."""
 
 from __future__ import annotations
 
@@ -15,10 +15,10 @@ import streamlit as st
 
 from predict import predict
 from src.feature_engineering import compute_structured_pair_signals
-from src.preprocessing import clean_text
+from src.preprocessing import SKILL_SYNONYMS, clean_text
 
 st.set_page_config(
-    page_title="CampusPe TalentMatch | AI Suitability Platform",
+    page_title="TalentMatch AI | Candidate Suitability Platform",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -1064,9 +1064,9 @@ def _render_single_screener_tab(tokens: Dict[str, str]) -> None:
 
 def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
     st.markdown(
-        "Upload multiple candidate PDF resumes against a target job description to generate a ranked shortlist."
+        "Upload multiple candidate PDF resumes (or paste candidate resumes separated by `---`) against a target job description to generate a ranked shortlist."
     )
-    b1, b2 = st.columns([1.1, 1], gap="large")
+    b1, b2 = st.columns([1.05, 1], gap="large")
     with b1:
         with st.container(border=True):
             st.subheader("Target Job Description")
@@ -1074,7 +1074,7 @@ def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
                 st.session_state["batch_jd_area"] = PRESETS["ML Engineer (Strong Match)"][1]
             batch_jd = st.text_area(
                 "Paste Job Description for Ranking",
-                height=220,
+                height=255,
                 key="batch_jd_area",
                 placeholder="Paste job title, mandatory requirements, preferred skills, experience, and degree...",
             )
@@ -1087,17 +1087,21 @@ def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
                 accept_multiple_files=True,
                 key="batch_pdf_uploader",
             )
-            use_sample_pool = st.checkbox(
-                f"Compare with {len(PRESETS)} built-in sample resumes (optional demo)",
-                value=False,
+            batch_pasted = st.text_area(
+                "Or Paste Multiple Resumes (separate each resume with `---`)",
+                height=145,
+                key="batch_pasted_resumes",
+                placeholder="Candidate 1 resume text...\n---\nCandidate 2 resume text...",
             )
 
     if st.button("Screen & Rank Candidates", type="primary", width="stretch"):
         if not clean_text(batch_jd):
             st.error("Please enter a target job description first.")
             return
-        if not batch_pdfs and not use_sample_pool:
-            st.error("No resumes uploaded. Please upload at least one PDF resume (or enable the optional demo resumes).")
+        if not batch_pdfs and not clean_text(batch_pasted):
+            st.error(
+                "No resumes provided. Please upload one or more PDF resumes or paste candidate resumes separated by `---` before ranking."
+            )
             return
 
         pool: List[Tuple[str, str]] = []
@@ -1109,12 +1113,14 @@ def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
                 else:
                     pool.append((f.name, txt))
 
-        if use_sample_pool:
-            for label, (res_txt, _) in PRESETS.items():
-                pool.append((f"Sample: {label}", res_txt))
+        if clean_text(batch_pasted):
+            chunks = [c.strip() for c in batch_pasted.split("---") if clean_text(c)]
+            for idx, chunk in enumerate(chunks, start=1):
+                first_line = clean_text(chunk).splitlines()[0][:36]
+                pool.append((f"Pasted #{idx}: {first_line}", chunk))
 
         if not pool:
-            st.warning("No readable resumes were found in the uploaded PDFs.")
+            st.warning("No readable resumes were found in your uploaded PDFs or pasted text.")
             return
 
         rows = []
@@ -1134,6 +1140,19 @@ def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
 
         ranked_df = pd.DataFrame(rows).sort_values("Matching Score", ascending=False).reset_index(drop=True)
         ranked_df.insert(0, "Rank", range(1, len(ranked_df) + 1))
+
+        batch_hist: List[Dict[str, Any]] = st.session_state.setdefault("batch_history", [])
+        jd_head = clean_text(batch_jd).splitlines()[0][:45]
+        for _, row in ranked_df.iterrows():
+            batch_hist.insert(0, {
+                "Time": datetime.now().strftime("%H:%M:%S"),
+                "Candidate": row["Candidate"],
+                "Target Role": jd_head,
+                "Score": row["Matching Score"],
+                "Suitability": row["Suitability"],
+                "Source": "Batch",
+            })
+        st.session_state["batch_history"] = batch_hist[:20]
 
         st.subheader("Ranked Candidate Shortlist")
         st.dataframe(ranked_df, width="stretch", hide_index=True)
@@ -1156,99 +1175,121 @@ def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
         )
 
 
-def _render_analytics_tab(tokens: Dict[str, str]) -> None:
-    eval_summary = _load_json_if_exists("reports/evaluation_summary.json")
-    model_meta = _load_json_if_exists("models/model_metadata.json")
-    audit = _load_json_if_exists("data/processed/data_quality_audit.json")
-
-    if not eval_summary or not model_meta:
-        st.info("Training & evaluation reports not found yet. Run `python train.py` to populate analytics.")
-        return
-
-    winner = [r for r in eval_summary["comparison"] if r["key"] == eval_summary["selected_key"]][0]
-    clean_n = audit["clean_rows"] if audit else (model_meta["train_rows"] + model_meta["test_rows"])
-
+def _render_insights_tab(tokens: Dict[str, str]) -> None:
     st.markdown(
-        f"""
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <div class="kpi-label">Selected Model</div>
-                <div class="kpi-value">{model_meta['selected_model_name']}</div>
-                <div class="kpi-sub">Chosen by 5-fold CV Macro F1</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">Holdout Macro F1</div>
-                <div class="kpi-value">{winner['test_macro_f1']:.4f}</div>
-                <div class="kpi-sub">5-Fold CV: {winner['cv_macro_f1_mean']:.4f}</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">Holdout Accuracy</div>
-                <div class="kpi-value">{winner['test_accuracy'] * 100:.2f}%</div>
-                <div class="kpi-sub">Locked test set (n = {eval_summary['test_total']})</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">Clean Dataset Size</div>
-                <div class="kpi-value">{clean_n} pairs</div>
-                <div class="kpi-sub">8 categories • 12 scenarios</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+        "Review your live screening activity from this session, explore supported skill aliases, and see how suitability scores are calculated."
     )
 
-    c1, c2 = st.columns(2, gap="large")
-    with c1:
-        with st.container(border=True):
-            st.markdown("**Model Comparison (Holdout Macro F1)**")
-            comp_df = pd.DataFrame(eval_summary["comparison"])[
-                ["name", "cv_macro_f1_mean", "test_macro_f1", "test_accuracy"]
-            ].rename(columns={
-                "name": "Model",
-                "cv_macro_f1_mean": "5-Fold CV Macro F1",
-                "test_macro_f1": "Holdout Macro F1",
-                "test_accuracy": "Holdout Accuracy",
-            })
-            st.dataframe(comp_df, width="stretch", hide_index=True)
-            st.altair_chart(
-                _styled_bar_chart(comp_df, "Model", "Holdout Macro F1", tokens, color="#6366f1", height=230),
-                width="stretch",
-            )
-
-    with c2:
-        with st.container(border=True):
-            st.markdown("**Holdout Macro F1 by Job Category**")
-            cat_df = pd.DataFrame(eval_summary["category_metrics"]).sort_values("macro_f1", ascending=False)
-            st.dataframe(cat_df, width="stretch", hide_index=True)
-            st.altair_chart(
-                _styled_bar_chart(cat_df, "job_category", "macro_f1", tokens, color="#10b981", height=230, horizontal=True),
-                width="stretch",
-            )
-
-    st.subheader("Key EDA Insights")
-    findings = [
-        ("1. Mandatory Skill Coverage (r = 0.746)", "Mean coverage separates classes (Suitable 0.846 vs Partially Suitable 0.624 vs Unsuitable 0.214), yet IQR overlap makes multi-factor ML necessary."),
-        ("2. Experience Deficit Downgrades", "Among >=75% mandatory-skill candidates, Suitable rate drops from 74.05% overall to 14.95% when experience lags by >1 year."),
-        ("3. Missing Info != Confirmed Mismatch", "Omitting experience or degree triggers unverified flags rather than automatic Unsuitable rejection."),
-        ("4. Resume Length Bias Avoided (r = 0.1237)", "L2-normalized TF-IDF and length ratios prevent verbose filler resumes from inflating match scores."),
-        ("5. Adjacent Role Ambiguity", "Shared tools (Python, SQL, Git, Docker) cause 57.72% Partially Suitable / 38.93% Unsuitable in cross-role transfers."),
+    single_hist = [
+        {
+            "Time": item["Time"],
+            "Candidate": item["Candidate"],
+            "Target Role": item["Target Role"],
+            "Score": item["Score"],
+            "Suitability": item["Suitability"],
+            "Source": "Single",
+        }
+        for item in st.session_state.get("eval_history", [])
     ]
-    for title, desc in findings:
+    batch_hist = st.session_state.get("batch_history", [])
+    combined = single_hist + batch_hist
+
+    st.subheader("Session Screening Overview")
+    if not combined:
+        st.info(
+            "No candidates have been screened in this session yet. Evaluate a resume in **Candidate Evaluator** or upload resumes in **Batch Shortlist Ranking** to track live session metrics here."
+        )
+    else:
+        hist_df = pd.DataFrame(combined)
+        suitable_cnt = int((hist_df["Suitability"] == "Suitable").sum())
+        partial_cnt = int((hist_df["Suitability"] == "Partially Suitable").sum())
+        avg_score = float(hist_df["Score"].mean())
+        st.markdown(
+            f"""
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Screened</div>
+                    <div class="kpi-value">{len(hist_df)}</div>
+                    <div class="kpi-sub">Evaluations in current session</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Suitable Candidates</div>
+                    <div class="kpi-value">{suitable_cnt}</div>
+                    <div class="kpi-sub">Score band 70–100</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Partially Suitable</div>
+                    <div class="kpi-value">{partial_cnt}</div>
+                    <div class="kpi-sub">Score band 40–69</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Average Match Index</div>
+                    <div class="kpi-value">{avg_score:.1f} / 100</div>
+                    <div class="kpi-sub">Across single &amp; batch runs</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        c1, c2 = st.columns([1.3, 1], gap="large")
+        with c1:
+            st.dataframe(hist_df, width="stretch", hide_index=True)
+        with c2:
+            counts_df = (
+                hist_df["Suitability"]
+                .value_counts()
+                .rename_axis("Suitability")
+                .reset_index(name="Candidates")
+            )
+            st.altair_chart(
+                _styled_bar_chart(counts_df, "Suitability", "Candidates", tokens, color="#6366f1", height=220),
+                width="stretch",
+            )
+
+    st.divider()
+    st.subheader("Supported Skill & Alias Normalizer")
+    st.caption(
+        "TalentMatch automatically normalizes common shorthand variations (and also matches new/unlisted skills directly from the job description)."
+    )
+    search_q = st.text_input(
+        "Filter recognized skills or shorthand aliases",
+        key="skill_alias_search",
+        placeholder="e.g., sklearn, kubernetes, pytorch, ml, js...",
+    )
+    alias_rows = [
+        {"Canonical Skill": canonical, "Recognized Aliases": ", ".join(aliases)}
+        for canonical, aliases in sorted(SKILL_SYNONYMS.items(), key=lambda kv: kv[0].lower())
+    ]
+    alias_df = pd.DataFrame(alias_rows)
+    if clean_text(search_q):
+        q = search_q.strip().lower()
+        alias_df = alias_df[
+            alias_df["Canonical Skill"].str.lower().str.contains(q, regex=False)
+            | alias_df["Recognized Aliases"].str.lower().str.contains(q, regex=False)
+        ]
+    st.dataframe(alias_df, width="stretch", hide_index=True, height=260)
+
+    st.subheader("How TalentMatch Evaluates Candidates")
+    guides = [
+        (
+            "1. Mandatory vs. Preferred Requirements",
+            "Skills listed under Required/Must-have carry higher weight than Preferred/Nice-to-have skills. Missing mandatory skills reduce suitability faster than missing optional ones.",
+        ),
+        (
+            "2. Missing Info vs. Confirmed Mismatch",
+            "If years of experience or education degree are omitted from a resume, TalentMatch flags them as unverified missing details instead of automatically rejecting the candidate.",
+        ),
+        (
+            "3. 0–100 Matching Index Bands",
+            "Suitable profiles score 70–100, Partially Suitable profiles (adjacent skills or minor experience gaps) score 40–69, and Unsuitable profiles score 0–39.",
+        ),
+    ]
+    for title, desc in guides:
         st.markdown(
             f'<div class="finding-card"><div class="finding-title">{title}</div>'
             f'<div class="finding-desc">{desc}</div></div>',
             unsafe_allow_html=True,
         )
-
-    charts_dir = BASE_DIR / "assets" / "charts"
-    with st.expander("View Saved EDA & Evaluation Charts", expanded=False):
-        chart_files = sorted(charts_dir.glob("*.png"))
-        if not chart_files:
-            st.caption("No chart PNGs found in `assets/charts/`.")
-        else:
-            for i in range(0, len(chart_files), 2):
-                cols = st.columns(2)
-                for col, path in zip(cols, chart_files[i : i + 2]):
-                    col.image(str(path), caption=path.stem.replace("_", " ").title(), width="stretch")
 
 
 def main() -> None:
@@ -1270,7 +1311,7 @@ def main() -> None:
             <div class="hero-left">
                 <div class="hero-logo">TM</div>
                 <div>
-                    <h1 class="hero-title">CampusPe TalentMatch</h1>
+                    <h1 class="hero-title">TalentMatch AI</h1>
                     <div class="hero-sub">
                         Intelligent Candidate–Job Suitability &amp; Requirement Alignment Platform
                     </div>
@@ -1300,17 +1341,17 @@ def main() -> None:
             "- **Missing vs. Mismatch:** Unstated experience or degree is flagged as *unverified missing information*, never penalized as a confirmed failure."
         )
 
-    tab_eval, tab_batch, tab_analytics = st.tabs([
+    tab_eval, tab_batch, tab_insights = st.tabs([
         "Candidate Evaluator",
         "Batch Shortlist Ranking",
-        "Model & Dataset Insights",
+        "Skill Guide & Session Insights",
     ])
     with tab_eval:
         _render_single_screener_tab(tokens)
     with tab_batch:
         _render_batch_screener_tab(tokens)
-    with tab_analytics:
-        _render_analytics_tab(tokens)
+    with tab_insights:
+        _render_insights_tab(tokens)
 
     st.markdown(
         """
