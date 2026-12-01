@@ -11,6 +11,7 @@ from src.preprocessing import (
     extract_jd_requirements,
     extract_resume_profile,
     extract_skills,
+    validate_resume_document,
 )
 
 
@@ -98,3 +99,34 @@ def test_jd_mandatory_vs_optional_separation() -> None:
 def test_clean_text_handles_none_and_whitespace() -> None:
     assert clean_text(None) == ""
     assert clean_text("  Python\t\tDeveloper \r\n\r\n\r\nSQL ") == "Python Developer \n\nSQL"
+
+
+def test_validate_resume_document_distinguishes_resumes_from_non_resumes() -> None:
+    ok_res, _ = validate_resume_document(
+        "Umesh C K\nEmail: umesh@example.com\nExperience: 2 years as Python Developer\n"
+        "Education: B.Tech in Computer Science\nTechnical Skills: Python, SQL, Scikit-learn, Docker"
+    )
+    assert ok_res is True
+
+    ok_short, _ = validate_resume_document("Python Developer with 3 years experience in SQL and Docker")
+    assert ok_short is True
+
+    ok_invoice, reason_inv = validate_resume_document(
+        "TAX INVOICE #INV-4092\nBilling Address: Bangalore\nSubtotal: $420.00\nGrand Total: $495.60\nPayment Due: Net 15"
+    )
+    assert ok_invoice is False
+    assert "invoice" in reason_inv.lower() or "financial" in reason_inv.lower()
+
+    ok_assign, reason_assign = validate_resume_document(
+        "Assignment 2 - Submission Guidelines\nQuestion 1 (Maximum Marks: 25): Answer all questions.\n"
+        "Grading Rubric: Code quality and Critical Thinking Questions due date Friday."
+    )
+    assert ok_assign is False
+    assert "assignment" in reason_assign.lower() or "course" in reason_assign.lower()
+
+    ok_jd, reason_jd = validate_resume_document(
+        "Job Title: Machine Learning Engineer\nRole Overview: Build models.\n"
+        "Mandatory Requirements: Python, SQL\nPreferred Skills: Docker\nExperience Required: 3+ years"
+    )
+    assert ok_jd is False
+    assert "job description" in reason_jd.lower()

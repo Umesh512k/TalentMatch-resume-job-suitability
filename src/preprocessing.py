@@ -319,3 +319,137 @@ def extract_resume_profile(resume_text: str | None) -> Dict[str, Any]:
         "education_label": edu_label,
         "education_tech_relevant": edu_tech_relevant,
     }
+
+
+def validate_resume_document(text: str | None) -> Tuple[bool, str]:
+    """Check whether extracted PDF or pasted text plausibly represents a candidate resume.
+
+    Returns (is_valid, reason). Allows short/minimal resumes that contain genuine role,
+    experience, education, or skill evidence while flagging invoices, assignments,
+    job descriptions, legal/travel docs, or unrelated prose.
+    """
+    cleaned = clean_text(text)
+    if not cleaned:
+        return False, "No readable text was found in the document."
+
+    words = re.findall(r"[A-Za-z0-9+#./-]+", cleaned)
+    if len(words) < 6 or len(cleaned) < 30:
+        return False, "Document contains too little readable text to be evaluated as a resume."
+
+    low = cleaned.lower()
+
+    # Detect accidental Job Description pasted/uploaded into Resume field
+    jd_cues = (
+        "job title:", "role overview:", "mandatory requirements:", "preferred skills:",
+        "experience required:", "qualification required:", "about the role",
+        "we are looking for", "minimum qualifications", "apply now",
+    )
+    jd_hits = sum(1 for cue in jd_cues if cue in low)
+
+    has_contact = bool(
+        re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", cleaned)
+        or re.search(r"(?:\+?\d[\d\s\-()]{7,}\d)", cleaned)
+        or any(k in low for k in ("linkedin.com", "github.com", "curriculum vitae", "resume"))
+    )
+    has_explicit_headers = bool(
+        re.search(
+            r"(?:^|\n)\s*(?:skills|technical skills|core competencies|experience|work experience|"
+            r"work history|education|academic background|projects|certifications|profile|summary|objective)\s*(?::|\n|$)",
+            cleaned,
+            re.IGNORECASE,
+        )
+    )
+
+    if jd_hits >= 2 and not (has_contact or "education:" in low or "technical skills:" in low):
+        return (
+            False,
+            "This text looks like a Job Description rather than a candidate resume. "
+            "Place it in the Target Job Description field instead.",
+        )
+
+    non_resume_categories: List[Tuple[str, Tuple[str, ...]]] = [
+        (
+            "invoice or financial statement",
+            (
+                "tax invoice", "invoice number", "invoice #", "subtotal", "grand total",
+                "amount due", "billing address", "payment due", "gstin", "account statement",
+                "balance brought forward", "transaction id", "receipt number", "order total",
+            ),
+        ),
+        (
+            "assignment, exam, or course document",
+            (
+                "submission guidelines", "grading rubric", "critical thinking questions",
+                "maximum marks", "question 1", "answer any", "answer all questions",
+                "due date", "assignment deadline", "course code", "lecture notes", "syllabus",
+            ),
+        ),
+        (
+            "legal, travel, or medical document",
+            (
+                "terms and conditions", "privacy policy", "hereby agrees", "witnesseth",
+                "boarding pass", "passenger name", "pnr", "patient name", "prescription", "diagnosis",
+            ),
+        ),
+    ]
+
+    matched_category = ""
+    non_resume_hits = 0
+    for cat_name, cues in non_resume_categories:
+        cat_hits = sum(1 for cue in cues if cue in low)
+        if cat_hits > 0:
+            non_resume_hits += cat_hits
+            if not matched_category:
+                matched_category = cat_name
+
+    # Compute structural resume evidence score
+    has_profile_terms = bool(
+        re.search(
+            r"\b(?:experience|work history|employment|skills|education|projects|certifications|"
+            r"summary|objective|internship|intern|developer|engineer|scientist|analyst|"
+            r"architect|manager|executive|consultant|designer|administrator|coordinator|specialist)\b",
+            low,
+        )
+    )
+    edu_rank, _, _ = extract_education(cleaned)
+    has_edu_terms = edu_rank >= 0 or bool(
+        re.search(r"\b(?:university|college|institute|cgpa|gpa|graduated|schooling|degree)\b", low)
+    )
+    exp_years = extract_experience_years(cleaned)
+    has_exp_or_verbs = (exp_years is not None) or bool(
+        re.search(
+            r"\b(?:developed|built|designed|implemented|engineered|managed|deployed|created|"
+            r"maintained|led|collaborated|worked|analyzed|automated)\b",
+            low,
+        )
+    )
+    canonical_skills = extract_skills(cleaned, include_unlisted=False)
+    has_skills = len(canonical_skills) >= 2
+
+    resume_signals = sum([
+        int(has_profile_terms or has_explicit_headers),
+        int(has_contact),
+        int(has_edu_terms),
+        int(has_exp_or_verbs),
+        int(has_skills),
+    ])
+
+    strong_resume_identity = has_contact or has_explicit_headers
+
+    if non_resume_hits >= 2 and not strong_resume_identity:
+        return (
+            False,
+            f"Document appears to be a {matched_category} rather than a candidate resume/CV.",
+        )
+    if non_resume_hits >= 1 and resume_signals <= 1:
+        return (
+            False,
+            f"Document appears to be a {matched_category} with insufficient resume details.",
+        )
+    if resume_signals < 2:
+        return (
+            False,
+            "No typical resume structure (Skills, Experience, Education, Projects, or role/career indicators) was detected.",
+        )
+
+    return True, ""

@@ -152,6 +152,25 @@ def test_batch_ranking_and_analytics_tabs_end_to_end() -> None:
     assert len(ranked_df) == 2
     assert list(ranked_df["Rank"]) == [1, 2]
 
+    # Non-resume text in Candidate Evaluator must inform user and block scoring
+    at.text_area(key="candidate_resume_input").set_value(
+        "TAX INVOICE #8841\nSubtotal: $250\nGrand Total: $295\nAmount Due: $295\nGSTIN: 29ABCDE1234F1Z5"
+    ).run(timeout=30)
+    at.text_area(key="target_jd_input").set_value(PRESETS["ML Engineer (Strong Match)"][1]).run(timeout=30)
+    analyse_btn = [b for b in at.button if b.label == "Analyse Candidate Suitability"][0]
+    analyse_btn.click().run(timeout=30)
+    assert any("non-resume" in e.value.lower() or "does not appear to be" in e.value.lower() for e in at.error)
+
+    # Mixed valid + non-resume in Batch Shortlist skips non-resume with warning and only ranks valid resume
+    at.text_area(key="batch_pasted_resumes").set_value(
+        f"{r1}\n---\nAssignment Submission Guidelines: Question 1 Maximum Marks 100 Due Date Friday."
+    ).run(timeout=30)
+    batch_btn = [b for b in at.button if b.label == "Screen & Rank Candidates"][0]
+    batch_btn.click().run(timeout=30)
+    assert len(at.exception) == 0
+    assert any("not recognized as a resume" in w.value.lower() for w in at.warning)
+    assert len(at.dataframe[0].value) == 1
+
 
 def test_streamlit_application_starts_headless(tmp_path: Path) -> None:
     port = _free_port()

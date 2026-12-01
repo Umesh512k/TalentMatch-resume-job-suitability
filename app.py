@@ -15,7 +15,7 @@ import streamlit as st
 
 from predict import predict
 from src.feature_engineering import compute_structured_pair_signals
-from src.preprocessing import SKILL_SYNONYMS, clean_text
+from src.preprocessing import SKILL_SYNONYMS, clean_text, validate_resume_document
 
 st.set_page_config(
     page_title="TalentMatch AI | Candidate Suitability Platform",
@@ -188,9 +188,9 @@ def _build_css(t: Dict[str, str]) -> str:
         border-left: 4px solid {t["primary"]} !important;
     }}
     .block-container {{
-        padding-top: 2.4rem;
+        padding-top: 2.8rem;
         padding-bottom: 2.5rem;
-        max-width: 1240px;
+        max-width: 1220px;
     }}
     #MainMenu {{ visibility: hidden; }}
     footer {{ visibility: hidden; }}
@@ -204,39 +204,53 @@ def _build_css(t: Dict[str, str]) -> str:
         margin-bottom: 0.2rem;
     }}
 
-    /* Elevated cards & form inputs */
+    /* Elevated cards & form inputs (single outer BaseWeb borders — never double-boxed) */
     [data-testid="stVerticalBlockBorderWrapper"] {{
         background-color: {t["surface"]};
         border: 1px solid {t["border"]} !important;
         border-radius: 14px !important;
         box-shadow: {t["shadow"]};
     }}
-    textarea, input, [data-baseweb="textarea"] textarea, [data-baseweb="input"] input {{
+    [data-baseweb="textarea"],
+    [data-baseweb="base-input"] {{
         background-color: {t["surface_alt"]} !important;
-        color: {t["text"]} !important;
         border: 1px solid {t["border"]} !important;
         border-radius: 10px !important;
+        overflow: hidden !important;
+    }}
+    [data-baseweb="textarea"]:focus-within,
+    [data-baseweb="base-input"]:focus-within,
+    [data-baseweb="select"] > div:focus-within {{
+        border-color: {t["primary"]} !important;
+        box-shadow: 0 0 0 2px {t["accent_soft"]} !important;
+    }}
+    [data-baseweb="textarea"] textarea,
+    [data-baseweb="base-input"] input {{
+        background-color: transparent !important;
+        color: {t["text"]} !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
         caret-color: {t["text"]} !important;
     }}
     textarea::placeholder, input::placeholder {{
         color: {t["text_muted"]} !important;
         opacity: 0.85 !important;
     }}
-    textarea:focus, input:focus {{
-        border-color: {t["primary"]} !important;
-        box-shadow: 0 0 0 2px {t["accent_soft"]} !important;
+    [data-baseweb="select"] > div {{
+        background-color: {t["surface_alt"]} !important;
+        color: {t["text"]} !important;
+        border: 1px solid {t["border"]} !important;
+        border-radius: 10px !important;
     }}
-    [data-baseweb="select"],
     [data-baseweb="select"] div,
     [data-baseweb="select"] span,
     [data-baseweb="select"] input {{
-        background-color: {t["surface_alt"]} !important;
+        background-color: transparent !important;
         color: {t["text"]} !important;
-    }}
-    [data-baseweb="select"] > div {{
-        border: 1px solid {t["border"]} !important;
-        border-radius: 10px !important;
-        overflow: hidden !important;
+        border: none !important;
+        box-shadow: none !important;
     }}
     [data-baseweb="select"] svg {{
         fill: {t["text"]} !important;
@@ -246,6 +260,7 @@ def _build_css(t: Dict[str, str]) -> str:
         background-color: {t["surface"]} !important;
         color: {t["text"]} !important;
         border: 1px solid {t["border"]} !important;
+        border-radius: 10px !important;
     }}
     [role="option"], [role="option"] * {{
         background-color: {t["surface"]} !important;
@@ -268,6 +283,35 @@ def _build_css(t: Dict[str, str]) -> str:
         color: {t["text"]} !important;
         border: 1px solid {t["border"]} !important;
     }}
+    /* Uploaded PDF chips — readable text & theme surface in both Light & Dark modes */
+    [data-testid="stFileUploader"] ul,
+    [data-testid="stFileUploaderFile"],
+    [data-testid="stUploadedFile"] {{
+        background-color: {t["surface_alt"]} !important;
+        color: {t["text"]} !important;
+        border: 1px solid {t["border"]} !important;
+        border-radius: 10px !important;
+    }}
+    [data-testid="stFileUploaderFileName"],
+    [data-testid="stFileUploaderFileData"],
+    [data-testid="stFileUploaderFile"] span,
+    [data-testid="stFileUploaderFile"] small,
+    [data-testid="stUploadedFile"] * {{
+        color: {t["text"]} !important;
+        background-color: transparent !important;
+    }}
+    [data-testid="stFileUploaderFile"] svg,
+    [data-testid="stFileUploaderDeleteBtn"] svg,
+    [data-testid="stUploadedFile"] svg {{
+        fill: {t["text_muted"]} !important;
+        color: {t["text_muted"]} !important;
+    }}
+    [data-testid="stDataFrame"] {{
+        border: 1px solid {t["border"]} !important;
+        border-radius: 10px !important;
+        overflow: hidden !important;
+    }}
+    {"[data-testid='stDataFrame'] > div { filter: invert(0.91) hue-rotate(180deg); }" if t["mode"] == "dark" else ""}
 
     /* Buttons */
     button[kind="secondary"],
@@ -861,9 +905,16 @@ def _render_single_screener_tab(tokens: Dict[str, str]) -> None:
                     st.warning(pdf_error)
                     st.session_state.pop("last_prediction", None)
                 else:
-                    st.success(f"Loaded `{uploaded_pdf.name}` ({len(extracted_pdf_text)} chars).")
+                    is_resume, doc_reason = validate_resume_document(extracted_pdf_text)
                     st.session_state["candidate_resume_input"] = extracted_pdf_text
                     st.session_state["last_uploaded_pdf_name"] = uploaded_pdf.name
+                    if not is_resume:
+                        st.warning(
+                            f"Uploaded file `{uploaded_pdf.name}` does not look like a candidate resume: {doc_reason}"
+                        )
+                        st.session_state.pop("last_prediction", None)
+                    else:
+                        st.success(f"Loaded resume `{uploaded_pdf.name}` ({len(extracted_pdf_text)} chars).")
             elif st.session_state.get("last_uploaded_pdf_name"):
                 st.session_state["candidate_resume_input"] = ""
                 st.session_state.pop("last_uploaded_pdf_name", None)
@@ -896,6 +947,14 @@ def _render_single_screener_tab(tokens: Dict[str, str]) -> None:
         if not clean_text(resume_text):
             st.session_state.pop("last_prediction", None)
             st.error("No resume provided. Please upload a readable PDF resume or paste resume text before analysing.")
+            return
+        is_resume, doc_reason = validate_resume_document(resume_text)
+        if not is_resume:
+            st.session_state.pop("last_prediction", None)
+            st.error(
+                f"Uploaded content does not appear to be a valid candidate resume: {doc_reason} "
+                "Please upload an actual candidate resume PDF or paste resume text."
+            )
             return
         if not clean_text(jd_text):
             st.session_state.pop("last_prediction", None)
@@ -1105,22 +1164,41 @@ def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
             return
 
         pool: List[Tuple[str, str]] = []
+        skipped_docs: List[str] = []
         if batch_pdfs:
             for f in batch_pdfs:
                 txt, err = extract_text_from_pdf(f.getvalue())
                 if err:
                     st.warning(f"Skipped `{f.name}`: {err}")
+                    skipped_docs.append(f.name)
                 else:
-                    pool.append((f.name, txt))
+                    is_resume, doc_reason = validate_resume_document(txt)
+                    if not is_resume:
+                        st.warning(f"Skipped `{f.name}` (not recognized as a resume): {doc_reason}")
+                        skipped_docs.append(f.name)
+                    else:
+                        pool.append((f.name, txt))
 
         if clean_text(batch_pasted):
             chunks = [c.strip() for c in batch_pasted.split("---") if clean_text(c)]
             for idx, chunk in enumerate(chunks, start=1):
                 first_line = clean_text(chunk).splitlines()[0][:36]
-                pool.append((f"Pasted #{idx}: {first_line}", chunk))
+                label = f"Pasted #{idx}: {first_line}"
+                is_resume, doc_reason = validate_resume_document(chunk)
+                if not is_resume:
+                    st.warning(f"Skipped `{label}` (not recognized as a resume): {doc_reason}")
+                    skipped_docs.append(label)
+                else:
+                    pool.append((label, chunk))
 
         if not pool:
-            st.warning("No readable resumes were found in your uploaded PDFs or pasted text.")
+            if skipped_docs:
+                st.error(
+                    "None of the uploaded files or pasted entries were recognized as valid candidate resumes. "
+                    "Please upload actual resume PDFs or paste valid resume text."
+                )
+            else:
+                st.warning("No readable resumes were found in your uploaded PDFs or pasted text.")
             return
 
         rows = []
@@ -1336,9 +1414,21 @@ def main() -> None:
 
         st.divider()
         st.subheader("Scoring Policy")
-        st.write(
-            "- **0–100 Matching Index** computed from trained model probabilities (`Suitable: 70–100`, `Partially Suitable: 40–69`, `Unsuitable: 0–39`).\n"
-            "- **Missing vs. Mismatch:** Unstated experience or degree is flagged as *unverified missing information*, never penalized as a confirmed failure."
+        st.markdown(
+            """
+            - **0–100 Matching Index** derived from calibrated model probabilities:
+              - **Suitable:** 70–100
+              - **Partially Suitable:** 40–69
+              - **Unsuitable:** 0–39
+            - **Missing vs. Mismatch:** Unstated experience or degree is flagged as *unverified missing information*, never penalized as a confirmed failure.
+            """
+        )
+
+        st.divider()
+        st.subheader("Developer")
+        st.markdown(
+            "Built by **Umesh C K** ([@umesh512k](https://github.com/umesh512k))  \n"
+            "AI/ML & Python Developer • Offline NLP & Scikit-learn Suitability Engine"
         )
 
     tab_eval, tab_batch, tab_insights = st.tabs([
@@ -1356,7 +1446,7 @@ def main() -> None:
     st.markdown(
         """
         <div class="app-footer">
-            <span>TalentMatch AI • Candidate Suitability &amp; Requirement Alignment</span>
+            <span>TalentMatch AI • Built by Umesh C K (@umesh512k)</span>
             <span>Local Offline Inference</span>
         </div>
         """,
