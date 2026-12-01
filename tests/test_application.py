@@ -171,6 +171,19 @@ def test_batch_ranking_and_analytics_tabs_end_to_end() -> None:
     assert any("not recognized as a resume" in w.value.lower() for w in at.warning)
     assert len(at.dataframe[0].value) == 1
 
+    # Verify Sample Job Loader was removed from Sidebar and favicon exists
+    assert not any(b.label == "Load Sample Job Description" for b in at.sidebar.button)
+    assert (APP_PATH.parent / "assets" / "favicon.png").exists()
+
+    # Verify custom 404 query route & recovery button
+    at_404 = AppTest.from_file(str(APP_PATH))
+    at_404.query_params["page"] = "unknown-route"
+    at_404.run(timeout=30)
+    assert any("404" in e.value for e in at_404.error)
+    back_btn = [b for b in at_404.button if b.label == "Back to TalentMatch Home"][0]
+    back_btn.click().run(timeout=30)
+    assert len(at_404.tabs) == 3
+
 
 def test_streamlit_application_starts_headless(tmp_path: Path) -> None:
     port = _free_port()

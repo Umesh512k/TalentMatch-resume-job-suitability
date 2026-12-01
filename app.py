@@ -17,13 +17,15 @@ from predict import predict
 from src.feature_engineering import compute_structured_pair_signals
 from src.preprocessing import SKILL_SYNONYMS, clean_text, validate_resume_document
 
+BASE_DIR = Path(__file__).resolve().parent
+FAVICON_PATH = BASE_DIR / "assets" / "favicon.png"
+
 st.set_page_config(
     page_title="TalentMatch AI | Candidate Suitability Platform",
+    page_icon=str(FAVICON_PATH) if FAVICON_PATH.exists() else "🎯",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
-
-BASE_DIR = Path(__file__).resolve().parent
 
 
 def _get_theme_tokens(dark_mode: bool) -> Dict[str, str]:
@@ -99,8 +101,17 @@ def _get_theme_tokens(dark_mode: bool) -> Dict[str, str]:
 def _build_css(t: Dict[str, str]) -> str:
     return f"""
 <style>
-    /* Global canvas & typography */
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
+    /* Prevent horizontal scrolling & mobile overflow globally */
+    *, *::before, *::after {{
+        box-sizing: border-box;
+    }}
+    html, body, .stApp, [data-testid="stAppViewContainer"], .main {{
+        background-color: {t["bg"]};
+        color: {t["text"]};
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+    }}
+    [data-testid="stHeader"] {{
         background-color: {t["bg"]};
         color: {t["text"]};
     }}
@@ -238,19 +249,19 @@ def _build_css(t: Dict[str, str]) -> str:
         color: {t["text_muted"]} !important;
         opacity: 0.85 !important;
     }}
+    [data-baseweb="select"] > div div,
+    [data-baseweb="select"] > div span,
+    [data-baseweb="select"] > div input {{
+        background-color: transparent !important;
+        color: {t["text"]} !important;
+        border: none !important;
+        box-shadow: none !important;
+    }}
     [data-baseweb="select"] > div {{
         background-color: {t["surface_alt"]} !important;
         color: {t["text"]} !important;
         border: 1px solid {t["border"]} !important;
         border-radius: 10px !important;
-    }}
-    [data-baseweb="select"] div,
-    [data-baseweb="select"] span,
-    [data-baseweb="select"] input {{
-        background-color: transparent !important;
-        color: {t["text"]} !important;
-        border: none !important;
-        box-shadow: none !important;
     }}
     [data-baseweb="select"] svg {{
         fill: {t["text"]} !important;
@@ -626,36 +637,70 @@ def _build_css(t: Dict[str, str]) -> str:
         box-shadow: {t["shadow"]};
     }}
     .finding-title {{ font-weight: 700; color: {t["text"]}; font-size: 0.92rem; }}
-    .finding-desc {{ color: {t["text_muted"]}; font-size: 0.86rem; margin-top: 0.2rem; }}
+    .finding-desc {{ color: {t["text_muted"]}; font-size: 0.86rem; margin-top: 0.2rem; overflow-wrap: anywhere; }}
+    .hero-brand-link {{
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        text-decoration: none !important;
+        color: inherit !important;
+        min-width: 0;
+    }}
+    .hero-brand-link:hover .hero-logo {{
+        background: rgba(255, 255, 255, 0.24);
+        transform: translateY(-1px);
+    }}
 
     .app-footer {{
         margin-top: 2rem;
         padding-top: 1rem;
         border-top: 1px solid {t["border"]};
         color: {t["text_muted"]};
-        font-size: 0.8rem;
+        font-size: 0.82rem;
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
-        gap: 0.5rem;
+        align-items: center;
+        gap: 0.65rem;
+    }}
+    .app-footer a {{
+        color: {t["accent_text"]} !important;
+        text-decoration: none !important;
+        font-weight: 600;
+    }}
+    .app-footer a:hover {{
+        text-decoration: underline !important;
+    }}
+    .sidebar-stat-box {{
+        background: {t["surface_alt"]};
+        border: 1px solid {t["border"]};
+        border-radius: 10px;
+        padding: 0.65rem 0.8rem;
+        margin: 0.35rem 0 0.65rem 0;
+        font-size: 0.83rem;
+        color: {t["text"]};
     }}
 
     @media (max-width: 768px) {{
-        .block-container {{ padding-left: 0.75rem; padding-right: 0.75rem; padding-top: 2.1rem; }}
+        .block-container {{ padding-left: 0.75rem !important; padding-right: 0.75rem !important; padding-top: 2.3rem !important; max-width: 100% !important; overflow-x: hidden !important; }}
         .hero-banner {{ padding: 0.95rem 1rem; }}
-        .hero-left {{ gap: 0.75rem; min-width: 0; }}
-        .hero-badges {{ gap: 0.38rem; }}
+        .hero-left, .hero-brand-link {{ gap: 0.75rem; min-width: 0; max-width: 100%; }}
+        .hero-badges {{ gap: 0.38rem; max-width: 100%; }}
+        .hero-pill {{ white-space: normal; word-break: break-word; }}
         .steps-bar {{ grid-template-columns: 1fr; }}
-        [data-baseweb="tab-list"] {{ flex-wrap: wrap !important; }}
+        [data-baseweb="tab-list"] {{ flex-wrap: wrap !important; max-width: 100% !important; }}
         [data-baseweb="tab"] {{ padding: 0.42rem 0.75rem !important; font-size: 0.85rem !important; }}
         .result-hero {{ padding: 1rem; gap: 1rem; }}
         .score-ring-wrap, .result-meta {{ min-width: 0; width: 100%; }}
         .kpi-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+        [data-testid="collapsedControl"] button,
+        [data-testid="stExpandSidebarButton"] button {{ min-width: 40px !important; min-height: 40px !important; }}
     }}
     @media (max-width: 480px) {{
         .meta-grid {{ grid-template-columns: 1fr; }}
         .kpi-grid {{ grid-template-columns: 1fr; }}
         .card-header-row {{ flex-wrap: wrap; gap: 0.35rem; }}
+        .app-footer {{ flex-direction: column; align-items: flex-start; }}
     }}
 </style>
 """
@@ -867,7 +912,9 @@ def _render_single_screener_tab(tokens: Dict[str, str]) -> None:
     )
 
     with st.container(border=True):
-        st.caption("Sample Job Descriptions: Optionally load a sample JD, then upload or paste a candidate resume below.")
+        st.caption(
+            "Sample Job Descriptions: Loads only the Job Description. Upload a PDF or paste a resume to evaluate."
+        )
         q1, q2, q3 = st.columns([2.6, 1.1, 0.7])
         with q1:
             inline_preset = st.selectbox(
@@ -879,12 +926,14 @@ def _render_single_screener_tab(tokens: Dict[str, str]) -> None:
         with q2:
             if st.button("Load Sample JD", width="stretch"):
                 _apply_jd_preset(inline_preset)
+                st.success(f"Loaded `{inline_preset}` Job Description.")
         with q3:
             if st.button("Clear", width="stretch"):
                 st.session_state["candidate_resume_input"] = ""
                 st.session_state["target_jd_input"] = ""
                 st.session_state.pop("last_uploaded_pdf_name", None)
                 st.session_state.pop("last_prediction", None)
+                st.toast("Cleared resume and job description inputs.")
 
     col_left, col_right = st.columns(2, gap="large")
     with col_left:
@@ -1131,6 +1180,7 @@ def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
             st.subheader("Target Job Description")
             if st.button("Fill Sample ML Engineer JD", key="fill_batch_jd_btn"):
                 st.session_state["batch_jd_area"] = PRESETS["ML Engineer (Strong Match)"][1]
+                st.success("Loaded sample ML Engineer Job Description.")
             batch_jd = st.text_area(
                 "Paste Job Description for Ranking",
                 height=255,
@@ -1385,15 +1435,17 @@ def main() -> None:
 
     st.markdown(
         """
-        <div class="hero-banner">
+        <div id="top" class="hero-banner">
             <div class="hero-left">
-                <div class="hero-logo">TM</div>
-                <div>
-                    <h1 class="hero-title">TalentMatch AI</h1>
-                    <div class="hero-sub">
-                        Intelligent Candidate–Job Suitability &amp; Requirement Alignment Platform
+                <a href="?" class="hero-brand-link" title="TalentMatch AI Home">
+                    <div class="hero-logo">TM</div>
+                    <div>
+                        <h1 class="hero-title">TalentMatch AI</h1>
+                        <div class="hero-sub">
+                            Intelligent Candidate–Job Suitability &amp; Requirement Alignment Platform
+                        </div>
                     </div>
-                </div>
+                </a>
             </div>
             <div class="hero-badges">
                 <span class="hero-pill"><span class="status-dot"></span>Skills &amp; Experience Match</span>
@@ -1405,12 +1457,31 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
+    single_count = len(st.session_state.get("eval_history", []))
+    batch_count = len(st.session_state.get("batch_history", []))
+    total_screened = single_count + batch_count
+
     with st.sidebar:
-        st.header("Sample Job Loader")
-        selected_preset = st.selectbox("Choose Sample Job Role", list(PRESETS.keys()))
-        if st.button("Load Sample Job Description", width="stretch"):
-            _apply_jd_preset(selected_preset)
-        st.caption("Loads only the Job Description. Upload a PDF or paste a resume to evaluate.")
+        st.header("Platform Menu")
+        st.markdown(
+            """
+            - **Candidate Evaluator:** Score a single PDF/text resume against any job description.
+            - **Batch Shortlist Ranking:** Rank multiple PDF or `---`-separated resumes at once.
+            - **Skill Guide & Session Insights:** Track session activity and search normalized skill aliases.
+            """
+        )
+
+        st.divider()
+        st.subheader("Session Activity")
+        st.markdown(
+            f"""
+            <div class="sidebar-stat-box">
+                <strong>{total_screened}</strong> candidate evaluation(s) this session<br/>
+                <span style="opacity:0.8;">Single: {single_count} • Batch: {batch_count}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
         st.divider()
         st.subheader("Scoring Policy")
@@ -1425,29 +1496,61 @@ def main() -> None:
         )
 
         st.divider()
-        st.subheader("Developer")
+        st.subheader("Resume Readiness Checklist")
         st.markdown(
-            "Built by **Umesh C K** ([@umesh512k](https://github.com/umesh512k))  \n"
-            "AI/ML & Python Developer • Offline NLP & Scikit-learn Suitability Engine"
+            """
+            - Use selectable-text **PDF** (non-scanned) or plain text.
+            - Include **Skills**, **Experience**, **Education**, or **Projects** sections.
+            - Separate **Mandatory** vs. **Preferred** skills clearly in the Job Description.
+            - Non-resume documents (invoices, assignments, job descriptions) are automatically flagged.
+            """
         )
 
-    tab_eval, tab_batch, tab_insights = st.tabs([
-        "Candidate Evaluator",
-        "Batch Shortlist Ranking",
-        "Skill Guide & Session Insights",
-    ])
-    with tab_eval:
-        _render_single_screener_tab(tokens)
-    with tab_batch:
-        _render_batch_screener_tab(tokens)
-    with tab_insights:
-        _render_insights_tab(tokens)
+        st.divider()
+        st.subheader("Developer & Contact")
+        st.markdown(
+            "Built by **Umesh C K**  \n"
+            "[GitHub Profile](https://github.com/umesh512k) • "
+            "[Repository](https://github.com/Umesh512k/TalentMatch-resume-job-suitability)  \n"
+            "Email: [gstran86@gmail.com](mailto:gstran86@gmail.com)"
+        )
 
+    req_page = st.query_params.get("page", "")
+    if req_page and str(req_page).lower() not in {"home", "evaluator", "batch", "insights"}:
+        st.error(f"404 — Page Not Found: `?page={req_page}` does not exist.")
+        st.markdown(
+            "The requested view could not be found. Return to the main TalentMatch AI workspace below."
+        )
+        if st.button("Back to TalentMatch Home", type="primary"):
+            st.query_params.clear()
+            st.rerun()
+    else:
+        tab_eval, tab_batch, tab_insights = st.tabs([
+            "Candidate Evaluator",
+            "Batch Shortlist Ranking",
+            "Skill Guide & Session Insights",
+        ])
+        with tab_eval:
+            _render_single_screener_tab(tokens)
+        with tab_batch:
+            _render_batch_screener_tab(tokens)
+        with tab_insights:
+            _render_insights_tab(tokens)
+
+    current_year = datetime.now().year
     st.markdown(
-        """
+        f"""
         <div class="app-footer">
-            <span>TalentMatch AI • Built by Umesh C K (@umesh512k)</span>
-            <span>Local Offline Inference</span>
+            <span>&copy; {current_year} TalentMatch AI • Built by Umesh C K</span>
+            <span>
+                <a href="https://github.com/Umesh512k/TalentMatch-resume-job-suitability" target="_blank" rel="noopener">GitHub</a>
+                &nbsp;•&nbsp;
+                <a href="mailto:gstran86@gmail.com">Email</a>
+                &nbsp;•&nbsp;
+                <a href="#top">Back to Top</a>
+                &nbsp;•&nbsp;
+                Local Offline Inference
+            </span>
         </div>
         """,
         unsafe_allow_html=True,
