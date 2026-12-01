@@ -15,7 +15,7 @@ import streamlit as st
 
 from predict import predict
 from src.feature_engineering import compute_structured_pair_signals
-from src.preprocessing import SKILL_SYNONYMS, clean_text, validate_resume_document
+from src.preprocessing import SKILL_SYNONYMS, clean_text, extract_skills, validate_resume_document
 
 BASE_DIR = Path(__file__).resolve().parent
 FAVICON_PATH = BASE_DIR / "assets" / "favicon.png"
@@ -199,7 +199,7 @@ def _build_css(t: Dict[str, str]) -> str:
         border-left: 4px solid {t["primary"]} !important;
     }}
     .block-container {{
-        padding-top: 2.8rem;
+        padding-top: 3.35rem;
         padding-bottom: 2.5rem;
         max-width: 1220px;
     }}
@@ -222,9 +222,9 @@ def _build_css(t: Dict[str, str]) -> str:
         border-radius: 14px !important;
         box-shadow: {t["shadow"]};
     }}
-    [data-testid="stTextArea"] div,
+    [data-testid="stTextArea"] [data-testid="stTextAreaRootElement"] div,
     [data-testid="stTextArea"] textarea,
-    [data-testid="stTextInput"] div,
+    [data-testid="stTextInput"] [data-testid="stTextInputRootElement"] div,
     [data-testid="stTextInput"] input {{
         background-color: {t["surface_alt"]} !important;
         color: {t["text"]} !important;
@@ -234,6 +234,11 @@ def _build_css(t: Dict[str, str]) -> str:
         outline: none !important;
         box-shadow: none !important;
         caret-color: {t["text"]} !important;
+    }}
+    [data-testid="stWidgetLabel"],
+    [data-testid="stWidgetLabel"] * {{
+        background-color: transparent !important;
+        color: {t["text"]} !important;
     }}
     [data-testid="stTextArea"] [data-testid="stTextAreaRootElement"],
     [data-testid="stTextInput"] [data-testid="stTextInputRootElement"],
@@ -1321,9 +1326,30 @@ def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
         )
 
 
+SKILL_DOMAINS: Dict[str, str] = {
+    "Python": "Programming", "Java": "Programming", "JavaScript": "Programming",
+    "TypeScript": "Programming", "C++": "Programming", "C#": "Programming",
+    "Go": "Programming", "Rust": "Programming", "R": "Programming",
+    "Scikit-learn": "ML & AI", "Machine Learning": "ML & AI", "Deep Learning": "ML & AI",
+    "Natural Language Processing": "ML & AI", "TensorFlow": "ML & AI",
+    "PyTorch": "ML & AI", "XGBoost": "ML & AI", "MLOps": "ML & AI",
+    "SQL": "Data & Analytics", "Pandas": "Data & Analytics", "NumPy": "Data & Analytics",
+    "Statistics": "Data & Analytics", "Data Visualization": "Data & Analytics",
+    "Power BI": "Data & Analytics", "Tableau": "Data & Analytics",
+    "Excel": "Data & Analytics", "Spark": "Data & Analytics",
+    "Django": "Web & APIs", "Flask": "Web & APIs", "FastAPI": "Web & APIs",
+    "Spring Boot": "Web & APIs", "Hibernate": "Web & APIs", "React": "Web & APIs",
+    "Node.js": "Web & APIs", "HTML/CSS": "Web & APIs", "REST APIs": "Web & APIs",
+    "Microservices": "Web & APIs",
+    "Git": "Cloud & DevOps", "Docker": "Cloud & DevOps", "Kubernetes": "Cloud & DevOps",
+    "AWS": "Cloud & DevOps", "CI/CD": "Cloud & DevOps", "Linux": "Cloud & DevOps",
+    "Data Structures & Algorithms": "CS Fundamentals", "System Design": "CS Fundamentals",
+}
+
+
 def _render_insights_tab(tokens: Dict[str, str]) -> None:
     st.markdown(
-        "Review your live screening activity from this session, explore supported skill aliases, and see how suitability scores are calculated."
+        "Review your private browser-session screening activity, test live skill alias normalization, and see how suitability scores are calculated."
     )
 
     single_hist = [
@@ -1340,10 +1366,11 @@ def _render_insights_tab(tokens: Dict[str, str]) -> None:
     batch_hist = st.session_state.get("batch_history", [])
     combined = single_hist + batch_hist
 
-    st.subheader("Session Screening Overview")
+    st.subheader("Your Private Session Overview")
+    st.caption("Private to your current browser tab only — never visible to other visitors and cleared when you close or reset.")
     if not combined:
         st.info(
-            "No candidates have been screened in this session yet. Evaluate a resume in **Candidate Evaluator** or upload resumes in **Batch Shortlist Ranking** to track live session metrics here."
+            "No candidates have been screened in your session yet. Evaluate a resume in **Candidate Evaluator** or upload resumes in **Batch Shortlist Ranking** to track live session metrics here."
         )
     else:
         hist_df = pd.DataFrame(combined)
@@ -1356,7 +1383,7 @@ def _render_insights_tab(tokens: Dict[str, str]) -> None:
                 <div class="kpi-card">
                     <div class="kpi-label">Total Screened</div>
                     <div class="kpi-value">{len(hist_df)}</div>
-                    <div class="kpi-sub">Evaluations in current session</div>
+                    <div class="kpi-sub">Private to this browser</div>
                 </div>
                 <div class="kpi-card">
                     <div class="kpi-label">Suitable Candidates</div>
@@ -1388,25 +1415,52 @@ def _render_insights_tab(tokens: Dict[str, str]) -> None:
                 .reset_index(name="Candidates")
             )
             st.altair_chart(
-                _styled_bar_chart(counts_df, "Suitability", "Candidates", tokens, color="#6366f1", height=220),
+                _styled_bar_chart(counts_df, "Suitability", "Candidates", tokens, color=tokens["primary"], height=220),
                 width="stretch",
             )
+        act1, act2 = st.columns([1.4, 1])
+        with act1:
+            st.download_button(
+                "Export Session Report (CSV)",
+                data=hist_df.to_csv(index=False),
+                file_name="session_screening_history.csv",
+                mime="text/csv",
+                width="stretch",
+            )
+        with act2:
+            if st.button("Clear Session History", key="tab_clear_history_btn", width="stretch"):
+                st.session_state.pop("eval_history", None)
+                st.session_state.pop("batch_history", None)
+                st.toast("Cleared session screening history.")
+                st.rerun()
 
     st.divider()
     st.subheader("Supported Skill & Alias Normalizer")
     st.caption(
-        "TalentMatch automatically normalizes common shorthand variations (and also matches new/unlisted skills directly from the job description)."
+        "TalentMatch normalizes shorthand variations across 44 canonical skills and also matches unlisted skills directly from the job description."
     )
-    search_q = st.text_input(
-        "Filter recognized skills or shorthand aliases",
-        key="skill_alias_search",
-        placeholder="e.g., sklearn, kubernetes, pytorch, ml, js...",
-    )
+    f1, f2 = st.columns([1.8, 1])
+    with f1:
+        search_q = st.text_input(
+            "Filter recognized skills or shorthand aliases",
+            key="skill_alias_search",
+            placeholder="e.g., sklearn, kubernetes, pytorch, ml, js...",
+        )
+    with f2:
+        domains = ["All Domains"] + sorted(set(SKILL_DOMAINS.values()))
+        selected_domain = st.selectbox("Filter by Domain", domains, key="skill_domain_filter")
+
     alias_rows = [
-        {"Canonical Skill": canonical, "Recognized Aliases": ", ".join(aliases)}
+        {
+            "Canonical Skill": canonical,
+            "Domain": SKILL_DOMAINS.get(canonical, "General"),
+            "Recognized Aliases": ", ".join(aliases),
+        }
         for canonical, aliases in sorted(SKILL_SYNONYMS.items(), key=lambda kv: kv[0].lower())
     ]
     alias_df = pd.DataFrame(alias_rows)
+    if selected_domain != "All Domains":
+        alias_df = alias_df[alias_df["Domain"] == selected_domain]
     if clean_text(search_q):
         q = search_q.strip().lower()
         alias_df = alias_df[
@@ -1420,9 +1474,24 @@ def _render_insights_tab(tokens: Dict[str, str]) -> None:
         height=260,
         column_config={
             "Canonical Skill": st.column_config.TextColumn("Canonical Skill", width="medium"),
+            "Domain": st.column_config.TextColumn("Domain", width="small"),
             "Recognized Aliases": st.column_config.TextColumn("Recognized Aliases", width="large"),
         },
     )
+
+    with st.expander("Try Live Skill Extraction on Sample Text", expanded=False):
+        sample_snippet = st.text_input(
+            "Paste a short resume/JD line to preview extracted canonical skills",
+            key="skill_tester_input",
+            placeholder="e.g., Built REST APIs with Python, sklearn, k8s, postgres, and tf",
+        )
+        if clean_text(sample_snippet):
+            detected = extract_skills(sample_snippet, include_unlisted=True)
+            if detected:
+                pills = "".join(f'<span class="skill-pill-match">{s}</span>' for s in detected)
+                st.markdown(f'<div class="skill-wrap">{pills}</div>', unsafe_allow_html=True)
+            else:
+                st.caption("No canonical or capitalized technical skills detected in that snippet yet.")
 
     st.subheader("How TalentMatch Evaluates Candidates")
     guides = [
@@ -1499,16 +1568,22 @@ def main() -> None:
         )
 
         st.divider()
-        st.subheader("Session Activity")
+        st.subheader("Your Private Session")
         st.markdown(
             f"""
             <div class="sidebar-stat-box">
-                <strong>{total_screened}</strong> candidate evaluation(s) this session<br/>
+                <strong>{total_screened}</strong> candidate evaluation(s) in your browser<br/>
                 <span style="opacity:0.8;">Single: {single_count} • Batch: {batch_count}</span>
             </div>
             """,
             unsafe_allow_html=True,
         )
+        st.caption("Private to your current tab only — clears automatically when closed.")
+        if total_screened > 0 and st.button("Clear Session History", key="sidebar_clear_history", width="stretch"):
+            st.session_state.pop("eval_history", None)
+            st.session_state.pop("batch_history", None)
+            st.toast("Cleared session screening history.")
+            st.rerun()
 
         st.divider()
         st.subheader("Scoring Policy")
