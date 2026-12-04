@@ -65,7 +65,7 @@ def test_pdf_text_extraction_success_and_error_handling() -> None:
 def test_streamlit_dashboard_renders_and_predicts_via_apptest() -> None:
     at = AppTest.from_file(str(APP_PATH)).run(timeout=30)
     assert len(at.exception) == 0
-    assert len(at.tabs) == 3
+    assert len(at.tabs) == 4
 
     # Verify Dark Mode toggle switches cleanly without exceptions
     dark_toggle = [t for t in at.toggle if t.label == "Dark Mode"][0]
@@ -182,7 +182,35 @@ def test_batch_ranking_and_analytics_tabs_end_to_end() -> None:
     assert any("404" in e.value for e in at_404.error)
     back_btn = [b for b in at_404.button if b.label == "Back to TalentMatch Home"][0]
     back_btn.click().run(timeout=30)
-    assert len(at_404.tabs) == 3
+    assert len(at_404.tabs) == 4
+
+    # Verify ATS Score Checker tab: blocks empty/non-resume and renders ATS breakdown on valid resume + optional JD
+    ats_tab_at = AppTest.from_file(str(APP_PATH)).run(timeout=30)
+    ats_btn = [b for b in ats_tab_at.button if b.label == "Check ATS Score"][0]
+    ats_btn.click().run(timeout=30)
+    assert any("no resume provided" in e.value.lower() for e in ats_tab_at.error)
+
+    rich_resume = (
+        "UMESH C K\n"
+        "Email: umeshck082@gmail.com | +91-9380823742 | github.com/Umesh512k\n"
+        "PROFESSIONAL SUMMARY\n"
+        "Python & Machine Learning Engineer experienced with Scikit-learn, Streamlit, SQL, and Docker.\n"
+        "EDUCATION\n"
+        "Bachelor of Engineering in Computer Science (2023-2027)\n"
+        "TECHNICAL SKILLS\n"
+        "Python, Scikit-learn, SQL, Docker, Git, Pandas, NumPy, FastAPI\n"
+        "PROJECTS\n"
+        "- Built an ML pipeline evaluated across 1,800 pairs achieving 81.94% accuracy.\n"
+        "- Deployed a web app verified by 19 tests and reduced screening time by 60%.\n"
+        "- Engineered REST APIs and automated validation scripts.\n"
+    )
+    ats_tab_at.text_area(key="ats_resume_input").set_value(rich_resume).run(timeout=30)
+    fill_ats_jd = [b for b in ats_tab_at.button if b.label == "Fill Target JD (Optional)"][0]
+    fill_ats_jd.click().run(timeout=30)
+    ats_btn = [b for b in ats_tab_at.button if b.label == "Check ATS Score"][0]
+    ats_btn.click().run(timeout=30)
+    assert len(ats_tab_at.exception) == 0
+    assert any("ATS Readiness Verdict" in m.value for m in ats_tab_at.markdown)
 
 
 def test_streamlit_application_starts_headless(tmp_path: Path) -> None:

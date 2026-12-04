@@ -14,6 +14,7 @@ from pypdf import PdfReader
 import streamlit as st
 
 from predict import predict
+from src.ats_scoring import compute_ats_score
 from src.feature_engineering import compute_structured_pair_signals
 from src.preprocessing import SKILL_SYNONYMS, clean_text, extract_skills, validate_resume_document
 
@@ -845,9 +846,9 @@ def extract_text_from_pdf(uploaded_bytes: bytes) -> Tuple[str, str | None]:
 
 
 def _suitability_badge_html(label: str) -> str:
-    if label == "Suitable":
+    if label in {"Suitable", "ATS Ready"}:
         cls = "badge-suitable"
-    elif label == "Partially Suitable":
+    elif label in {"Partially Suitable", "Needs Minor Fixes"}:
         cls = "badge-partial"
     else:
         cls = "badge-unsuitable"
@@ -855,7 +856,11 @@ def _suitability_badge_html(label: str) -> str:
 
 
 def _score_ring_svg(score: int, suitability: str, tokens: Dict[str, str]) -> str:
-    color = "#10b981" if suitability == "Suitable" else ("#f59e0b" if suitability == "Partially Suitable" else "#ef4444")
+    color = (
+        "#10b981"
+        if suitability in {"Suitable", "ATS Ready"}
+        else ("#f59e0b" if suitability in {"Partially Suitable", "Needs Minor Fixes"} else "#ef4444")
+    )
     radius = 38
     circumference = 2 * 3.14159265 * radius
     offset = circumference * (1.0 - max(0, min(100, score)) / 100.0)
@@ -1364,18 +1369,29 @@ def _render_insights_tab(tokens: Dict[str, str]) -> None:
         for item in st.session_state.get("eval_history", [])
     ]
     batch_hist = st.session_state.get("batch_history", [])
-    combined = single_hist + batch_hist
+    ats_hist = [
+        {
+            "Time": item["Time"],
+            "Candidate": item["Candidate"],
+            "Target Role": item["Target Role"],
+            "Score": item["Score"],
+            "Suitability": item["Verdict"],
+            "Source": "ATS",
+        }
+        for item in st.session_state.get("ats_history", [])
+    ]
+    combined = single_hist + batch_hist + ats_hist
 
     st.subheader("Your Private Session Overview")
     st.caption("Private to your current browser tab only — never visible to other visitors and cleared when you close or reset.")
     if not combined:
         st.info(
-            "No candidates have been screened in your session yet. Evaluate a resume in **Candidate Evaluator** or upload resumes in **Batch Shortlist Ranking** to track live session metrics here."
+            "No candidates have been screened in your session yet. Evaluate a resume in **Candidate Evaluator**, run **Batch Shortlist Ranking**, or audit formatting in **ATS Score Checker** to track live session metrics here."
         )
     else:
         hist_df = pd.DataFrame(combined)
-        suitable_cnt = int((hist_df["Suitability"] == "Suitable").sum())
-        partial_cnt = int((hist_df["Suitability"] == "Partially Suitable").sum())
+        suitable_cnt = int(hist_df["Suitability"].isin(["Suitable", "ATS Ready"]).sum())
+        partial_cnt = int(hist_df["Suitability"].isin(["Partially Suitable", "Needs Minor Fixes"]).sum())
         avg_score = float(hist_df["Score"].mean())
         st.markdown(
             f"""
@@ -1431,6 +1447,7 @@ def _render_insights_tab(tokens: Dict[str, str]) -> None:
             if st.button("Clear Session History", key="tab_clear_history_btn", width="stretch"):
                 st.session_state.pop("eval_history", None)
                 st.session_state.pop("batch_history", None)
+                st.session_state.pop("ats_history", None)
                 st.toast("Cleared session screening history.")
                 st.rerun()
 
@@ -1516,6 +1533,236 @@ def _render_insights_tab(tokens: Dict[str, str]) -> None:
         )
 
 
+def _render_ats_checker_tab(tokens: Dict[str, str]) -> None:
+    st.markdown(
+        "Audit your resume for **ATS (Applicant Tracking System)** readiness across formatting, structure, quantified impact, and optional target job keywords."
+    )
+
+    with st.container(border=True):
+        c_preset, c_load, c_clear = st.columns([2.6, 1.1, 0.7])
+        with c_preset:
+            ats_preset = st.selectbox(
+                "Optional Target Job Description",
+                list(PRESETS.keys()),
+                key="ats_preset_select",
+                label_visibility="collapsed",
+            )
+        with c_load:
+            if st.button("Fill Target JD (Optional)", key="ats_load_jd_btn", width="stretch"):
+                st.session_state["ats_jd_input"] = PRESETS[ats_preset][1]
+                st.session_state.pop("last_ats_result", None)
+                st.success(f"Loaded `{ats_preset}` JD for keyword checking.")
+        with c_clear:
+            if st.button("Clear", key="ats_clear_btn", width="stretch"):
+                st.session_state["ats_resume_input"] = ""
+                st.session_state["ats_jd_input"] = ""
+                st.session_state.pop("last_ats_pdf_name", None)
+                st.session_state.pop("last_ats_result", None)
+                st.toast("Cleared ATS Checker inputs.")
+
+    a_left, a_right = st.columns(2, gap="large")
+    with a_left:
+        with st.container(border=True):
+            st.markdown(
+                '<div class="card-header-row"><strong style="font-size:1.08rem;">Your Resume (Required)</strong>'
+                '<span class="card-tag">PDF or Text</span></div>',
+                unsafe_allow_html=True,
+            )
+            ats_pdf = st.file_uploader(
+                "Upload Resume PDF for ATS Audit",
+                type=["pdf"],
+                key="ats_pdf_uploader",
+                help="Selectable text is verified locally via PyPDF.",
+            )
+            if ats_pdf is not None:
+                extracted_ats, pdf_err = extract_text_from_pdf(ats_pdf.getvalue())
+                if pdf_err:
+                    st.warning(pdf_err)
+                    st.session_state.pop("last_ats_result", None)
+                else:
+                    is_resume, doc_reason = validate_resume_document(extracted_ats)
+                    st.session_state["ats_resume_input"] = extracted_ats
+                    st.session_state["last_ats_pdf_name"] = ats_pdf.name
+                    if not is_resume:
+                        st.warning(f"Uploaded file `{ats_pdf.name}` does not look like a resume: {doc_reason}")
+                        st.session_state.pop("last_ats_result", None)
+                    else:
+                        st.success(f"Loaded `{ats_pdf.name}` ({len(extracted_ats)} chars) — ATS text readable.")
+            elif st.session_state.get("last_ats_pdf_name"):
+                st.session_state["ats_resume_input"] = ""
+                st.session_state.pop("last_ats_pdf_name", None)
+                st.session_state.pop("last_ats_result", None)
+
+            ats_resume_text = st.text_area(
+                "Resume Text for ATS Check",
+                key="ats_resume_input",
+                height=210,
+                placeholder="Upload a resume PDF above OR paste your resume text here...",
+            )
+
+    with a_right:
+        with st.container(border=True):
+            st.markdown(
+                '<div class="card-header-row"><strong style="font-size:1.08rem;">Target Job Description (Optional)</strong>'
+                '<span class="card-tag">Keyword Match</span></div>',
+                unsafe_allow_html=True,
+            )
+            ats_jd_text = st.text_area(
+                "Target JD Keywords (Leave blank for general ATS check)",
+                key="ats_jd_input",
+                height=288,
+                placeholder="Optional: Paste a target job description to check matched vs. missing ATS keywords...",
+            )
+
+    if st.button("Check ATS Score", type="primary", width="stretch"):
+        if not clean_text(ats_resume_text):
+            st.session_state.pop("last_ats_result", None)
+            st.error("No resume provided. Please upload a PDF resume or paste your resume text first.")
+            return
+        is_resume, doc_reason = validate_resume_document(ats_resume_text)
+        if not is_resume:
+            st.session_state.pop("last_ats_result", None)
+            st.error(
+                f"Uploaded content does not appear to be a valid resume: {doc_reason} "
+                "Please upload an actual resume PDF or paste resume text."
+            )
+            return
+
+        with st.spinner("Running ATS structure, impact, formatting, and keyword audit..."):
+            ats_res = compute_ats_score(ats_resume_text, ats_jd_text, is_selectable_pdf=True)
+
+        st.session_state["last_ats_result"] = ats_res
+        ats_hist: List[Dict[str, Any]] = st.session_state.setdefault("ats_history", [])
+        cand_head = clean_text(ats_resume_text).splitlines()[0][:45]
+        jd_head = clean_text(ats_jd_text).splitlines()[0][:45] if clean_text(ats_jd_text) else "General ATS Audit"
+        ats_hist.insert(0, {
+            "Time": datetime.now().strftime("%H:%M:%S"),
+            "Candidate": cand_head,
+            "Target Role": jd_head,
+            "Score": ats_res["ats_score"],
+            "Verdict": ats_res["verdict"],
+            "Words": ats_res["word_count"],
+        })
+        st.session_state["ats_history"] = ats_hist[:10]
+
+    if "last_ats_result" in st.session_state and clean_text(ats_resume_text):
+        ats = st.session_state["last_ats_result"]
+        st.markdown(
+            f"""
+            <div class="result-hero">
+                <div class="score-ring-wrap">
+                    {_score_ring_svg(ats['ats_score'], ats['verdict'], tokens)}
+                    <div>
+                        <div class="kpi-label">ATS Readiness Verdict</div>
+                        <div style="margin-top:0.35rem;">{_suitability_badge_html(ats['verdict'])}</div>
+                        <div class="kpi-sub" style="margin-top:0.4rem;">{"JD-Targeted Audit" if ats['jd_checked'] else "General Resume Audit"}</div>
+                    </div>
+                </div>
+                <div class="result-meta">
+                    <div class="meta-grid">
+                        <div class="mini-stat">
+                            <div class="mini-stat-label">Word Count</div>
+                            <div class="mini-stat-val">{ats['word_count']} words</div>
+                        </div>
+                        <div class="mini-stat">
+                            <div class="mini-stat-label">Core Sections</div>
+                            <div class="mini-stat-val">{ats['section_count']} / 4 detected</div>
+                        </div>
+                        <div class="mini-stat">
+                            <div class="mini-stat-label">Skills Extracted</div>
+                            <div class="mini-stat-val">{len(ats['detected_skills'])} skills</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        r_left, r_right = st.columns([1.15, 1], gap="large")
+        with r_left:
+            with st.container(border=True):
+                st.markdown("**ATS Scorecard Breakdown (%)**")
+                bdf = pd.DataFrame(ats["breakdown"])
+                st.altair_chart(
+                    _styled_bar_chart(bdf, "Category", "Pct", tokens, color=tokens["primary"], height=230),
+                    width="stretch",
+                )
+                for row in ats["breakdown"]:
+                    st.caption(f"**{row['Category']}:** {row['Score']} / {row['Max']} pts ({row['Pct']}%)")
+
+        with r_right:
+            with st.container(border=True):
+                st.markdown("**Keyword & Skill Audit**")
+                if ats["jd_checked"]:
+                    st.caption("Matched Target JD Keywords")
+                    if ats["matched_keywords"]:
+                        pills = "".join(f'<span class="skill-pill-match">{s}</span>' for s in ats["matched_keywords"])
+                        st.markdown(f'<div class="skill-wrap">{pills}</div>', unsafe_allow_html=True)
+                    else:
+                        st.info("No target JD skills detected yet.")
+
+                    st.caption("Missing Target JD Keywords (Add Only Genuine Skills)")
+                    if ats["missing_keywords"]:
+                        pills = "".join(f'<span class="skill-pill-missing">{s}</span>' for s in ats["missing_keywords"])
+                        st.markdown(f'<div class="skill-wrap">{pills}</div>', unsafe_allow_html=True)
+                    else:
+                        st.success("All detected JD keywords are present in your resume.")
+                else:
+                    st.caption("Detected Resume Skills")
+                    if ats["detected_skills"]:
+                        pills = "".join(f'<span class="skill-pill-match">{s}</span>' for s in ats["detected_skills"])
+                        st.markdown(f'<div class="skill-wrap">{pills}</div>', unsafe_allow_html=True)
+                    else:
+                        st.warning("No canonical technical skills detected yet.")
+
+        c_pass, c_tips = st.columns(2, gap="large")
+        with c_pass:
+            with st.container(border=True):
+                st.markdown("**Passed ATS Checks**")
+                if ats["passed_checks"]:
+                    for item in ats["passed_checks"]:
+                        st.success(item)
+                else:
+                    st.caption("No checks passed yet.")
+        with c_tips:
+            with st.container(border=True):
+                st.markdown("**Actionable Fixes to Improve ATS Score**")
+                if ats["improvement_tips"]:
+                    for tip in ats["improvement_tips"]:
+                        st.warning(tip)
+                else:
+                    st.success("Great job! Your resume passes all ATS checks cleanly.")
+
+        report_txt = (
+            f"ATS Score: {ats['ats_score']}/100 ({ats['verdict']})\n"
+            f"Word Count: {ats['word_count']} | Core Sections: {ats['section_count']}/4\n"
+            f"Detected Skills: {', '.join(ats['detected_skills']) or 'None'}\n"
+            + (f"Missing JD Keywords: {', '.join(ats['missing_keywords']) or 'None'}\n" if ats["jd_checked"] else "")
+            + "\nPassed:\n- "
+            + ("\n- ".join(ats["passed_checks"]) or "None")
+            + "\n\nImprovements:\n- "
+            + ("\n- ".join(ats["improvement_tips"]) or "None")
+        )
+        d1, d2 = st.columns(2)
+        with d1:
+            st.download_button(
+                "Download ATS Report (JSON)",
+                data=json.dumps(ats, indent=2),
+                file_name="ats_audit_report.json",
+                mime="application/json",
+                width="stretch",
+            )
+        with d2:
+            st.download_button(
+                "Download ATS Summary (TXT)",
+                data=report_txt,
+                file_name="ats_audit_summary.txt",
+                mime="text/plain",
+                width="stretch",
+            )
+
+
 def main() -> None:
     if "dark_mode" not in st.session_state:
         st.session_state["dark_mode"] = False
@@ -1555,7 +1802,8 @@ def main() -> None:
 
     single_count = len(st.session_state.get("eval_history", []))
     batch_count = len(st.session_state.get("batch_history", []))
-    total_screened = single_count + batch_count
+    ats_count = len(st.session_state.get("ats_history", []))
+    total_screened = single_count + batch_count + ats_count
 
     with st.sidebar:
         st.header("Platform Menu")
@@ -1563,6 +1811,7 @@ def main() -> None:
             """
             - **Candidate Evaluator:** Score a single PDF/text resume against any job description.
             - **Batch Shortlist Ranking:** Rank multiple PDF or `---`-separated resumes at once.
+            - **ATS Score Checker:** Audit resume formatting, sections, impact metrics & JD keywords.
             - **Skill Guide & Session Insights:** Track session activity and search normalized skill aliases.
             """
         )
@@ -1572,8 +1821,8 @@ def main() -> None:
         st.markdown(
             f"""
             <div class="sidebar-stat-box">
-                <strong>{total_screened}</strong> candidate evaluation(s) in your browser<br/>
-                <span style="opacity:0.8;">Single: {single_count} • Batch: {batch_count}</span>
+                <strong>{total_screened}</strong> evaluation(s) in your browser<br/>
+                <span style="opacity:0.8;">Single: {single_count} • Batch: {batch_count} • ATS: {ats_count}</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1582,6 +1831,7 @@ def main() -> None:
         if total_screened > 0 and st.button("Clear Session History", key="sidebar_clear_history", width="stretch"):
             st.session_state.pop("eval_history", None)
             st.session_state.pop("batch_history", None)
+            st.session_state.pop("ats_history", None)
             st.toast("Cleared session screening history.")
             st.rerun()
 
@@ -1618,7 +1868,7 @@ def main() -> None:
         )
 
     req_page = st.query_params.get("page", "")
-    if req_page and str(req_page).lower() not in {"home", "evaluator", "batch", "insights"}:
+    if req_page and str(req_page).lower() not in {"home", "evaluator", "batch", "ats", "insights"}:
         st.error(f"404 — Page Not Found: `?page={req_page}` does not exist.")
         st.markdown(
             "The requested view could not be found. Return to the main TalentMatch AI workspace below."
@@ -1627,15 +1877,18 @@ def main() -> None:
             st.query_params.clear()
             st.rerun()
     else:
-        tab_eval, tab_batch, tab_insights = st.tabs([
+        tab_eval, tab_batch, tab_ats, tab_insights = st.tabs([
             "Candidate Evaluator",
             "Batch Shortlist Ranking",
+            "ATS Score Checker",
             "Skill Guide & Session Insights",
         ])
         with tab_eval:
             _render_single_screener_tab(tokens)
         with tab_batch:
             _render_batch_screener_tab(tokens)
+        with tab_ats:
+            _render_ats_checker_tab(tokens)
         with tab_insights:
             _render_insights_tab(tokens)
 
