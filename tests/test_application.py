@@ -212,6 +212,23 @@ def test_batch_ranking_and_analytics_tabs_end_to_end() -> None:
     assert len(ats_tab_at.exception) == 0
     assert any("ATS Readiness Verdict" in m.value for m in ats_tab_at.markdown)
 
+    # Verify department JD switcher (e.g., ECE, MECH, CIVIL) and saving a custom JD/circular
+    ats_tab_at.selectbox(key="inline_dept_select").select("ECE").run(timeout=30)
+    load_btn = [b for b in ats_tab_at.button if b.label == "Load Sample JD"][0]
+    load_btn.click().run(timeout=30)
+    assert "Embedded" in ats_tab_at.text_area(key="target_jd_input").value
+
+    ats_tab_at.selectbox(key="custom_jd_dept").select("Custom / Circulars").run(timeout=30)
+    ats_tab_at.text_input(key="custom_jd_role").set_value("Kaizentrix - Trainee Engineer").run(timeout=30)
+    ats_tab_at.text_area(key="custom_jd_body").set_value(
+        "Job Title: Trainee Engineer\nMandatory Requirements: Python, Git, SQL, REST APIs"
+    ).run(timeout=30)
+    save_btn = [b for b in ats_tab_at.button if b.label == "Save & Load Custom JD"][0]
+    save_btn.click().run(timeout=30)
+    assert len(ats_tab_at.exception) == 0
+    assert "Trainee Engineer" in ats_tab_at.text_area(key="target_jd_input").value
+    assert "Custom / Circulars" in ats_tab_at.selectbox(key="inline_dept_select").options
+
 
 def test_streamlit_application_starts_headless(tmp_path: Path) -> None:
     port = _free_port()

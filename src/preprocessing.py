@@ -118,7 +118,7 @@ def _extract_unlisted_tokens_from_skill_lines(text: str) -> List[str]:
     """Capture explicit unlisted skills from structured 'Skills:' or 'Requirements:' lines."""
     found: List[str] = []
     patterns = [
-        r"(?:technical\s+skills|skills\s+inventory|skills|mandatory\s+requirements|must[- ]have\s+skills(?:\s+include)?|preferred\s+skills|good\s+to\s+have(?:\s*/\s*preferred\s+skills)?|nice\s+to\s+have\s+skills)\s*[:\-]+\s*([^\n.]+)",
+        r"(?:technical\s+skills|skills\s+inventory|core\s+skills|key\s+skills|tools\s*(?:&|and)\s*software|skills|mandatory\s+requirements|requisites|must[- ]have\s+skills(?:\s+include)?|preferred\s+skills|good\s+to\s+have(?:\s*/\s*preferred\s+skills)?|nice\s+to\s+have\s+skills)\s*[:\-]+\s*([^\n.]+)",
     ]
     stopwords = {
         "and", "or", "with", "in", "of", "the", "a", "an", "for", "to", "include",

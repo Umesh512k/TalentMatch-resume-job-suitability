@@ -824,6 +824,127 @@ PRESETS: Dict[str, Tuple[str, str]] = {
     ),
 }
 
+DEPARTMENT_JD_BANK: Dict[str, Dict[str, str]] = {
+    "AIML": {
+        "ML Engineer (Strong Match)": PRESETS["ML Engineer (Strong Match)"][1],
+        "AI Platform (Unseen Skills)": PRESETS["AI Platform (Unseen Skills)"][1],
+        "Data Scientist (NLP & ML)": PRESETS["Data Scientist (Partial - Missing SQL)"][1],
+        "Data Analyst (BI & SQL)": PRESETS["Data Analyst (Missing Exp & Edu)"][1],
+        "Trainee AI / LLM Engineer": (
+            "Job Title: Trainee Engineer (AI / Software)\n"
+            "Role Overview: Build, test, and evaluate Python, web, and LLM/RAG AI workflows.\n"
+            "Mandatory Requirements: Python, Data Structures & Algorithms, Git, SQL, HTML/CSS, JavaScript, REST APIs\n"
+            "Preferred Skills: React, LLMs, Prompt Engineering, RAG, Embeddings\n"
+            "Experience Required: 0-1 years (Fresher / 2026-2027 Pass Out)\n"
+            "Qualification Required: B.E./B.Tech in CSE, ISE, ECE, or AIML"
+        ),
+    },
+    "CSE": {
+        "Python Backend Developer": PRESETS["Python Backend Dev (Strong Match)"][1],
+        "Senior Java Developer": PRESETS["Senior Java (Low Exp Gap)"][1],
+        "Full-Stack Web Developer": PRESETS["Adjacent Transfer (Data -> Web Dev)"][1],
+    },
+    "ISE": {
+        "DevOps / Cloud Engineer": PRESETS["Unrelated Profile (Sales -> DevOps)"][1],
+        "QA Automation / SDET Engineer": (
+            "Job Title: Software Development Engineer in Test (SDET)\n"
+            "Role Overview: Build automated API, UI, and regression test suites in CI pipelines.\n"
+            "Mandatory Requirements: Python, Pytest, REST APIs, SQL, Git\n"
+            "Preferred Skills: Selenium, CI/CD, Docker, Linux\n"
+            "Experience Required: 1+ years of experience\n"
+            "Qualification Required: B.E./B.Tech in CSE, ISE, or IT"
+        ),
+    },
+    "ECE": {
+        "Embedded Systems & IoT Engineer": (
+            "Job Title: Embedded Systems & IoT Engineer\n"
+            "Role Overview: Design, program, and debug microcontroller-based hardware/IoT firmware and sensor telemetry.\n"
+            "Mandatory Requirements: C, Embedded C, ESP32, STM32, RTOS, UART/SPI/I2C\n"
+            "Preferred Skills: Python, MQTT, PCB Design, Git, Linux\n"
+            "Experience Required: 0-2 years of relevant experience\n"
+            "Qualification Required: B.E./B.Tech in ECE, EEE, or CSE"
+        ),
+        "VLSI Design & Verification Trainee": (
+            "Job Title: VLSI RTL Design & Verification Trainee\n"
+            "Role Overview: Write RTL modules, testbenches, and run functional/timing verification.\n"
+            "Mandatory Requirements: Verilog, SystemVerilog, Digital Electronics, RTL Design, FPGA\n"
+            "Preferred Skills: UVM, Python, Linux, Static Timing Analysis\n"
+            "Experience Required: 0-1 years of relevant experience\n"
+            "Qualification Required: B.E./B.Tech in ECE or EEE"
+        ),
+    },
+    "MECH": {
+        "Mechanical CAD & Design Engineer": (
+            "Job Title: Mechanical Design & CAD Engineer\n"
+            "Role Overview: Create 3D assemblies, manufacturing drawings, tolerances, and structural simulations.\n"
+            "Mandatory Requirements: AutoCAD, SolidWorks, GD&T, Engineering Drawing, CATIA\n"
+            "Preferred Skills: ANSYS, FEA, Sheet Metal, Manufacturing Processes\n"
+            "Experience Required: 1+ years of experience\n"
+            "Qualification Required: B.E./B.Tech in Mechanical Engineering"
+        ),
+        "Graduate Engineer Trainee (Manufacturing & Quality)": (
+            "Job Title: Graduate Engineer Trainee - Production & Quality\n"
+            "Role Overview: Oversee shop-floor quality inspection, process optimization, and root-cause analysis.\n"
+            "Mandatory Requirements: Quality Control, Lean Manufacturing, Six Sigma, AutoCAD, Excel\n"
+            "Preferred Skills: CAD, Minitab, Kaizen, Supply Chain\n"
+            "Experience Required: 0-1 years (Fresher GET)\n"
+            "Qualification Required: B.E./B.Tech in Mechanical or Industrial Engineering"
+        ),
+    },
+    "CIVIL": {
+        "Site & Structural Engineer (GET)": (
+            "Job Title: Graduate Engineer Trainee - Civil & Structural\n"
+            "Role Overview: Support structural drafting, quantity estimation, billing, and site quality execution.\n"
+            "Mandatory Requirements: AutoCAD, STAAD.Pro, Quantity Surveying, BOQ, Concrete Technology\n"
+            "Preferred Skills: Revit, MS Project, Site Supervision, Excel\n"
+            "Experience Required: 0-2 years of site or internship experience\n"
+            "Qualification Required: B.E./B.Tech in Civil Engineering"
+        ),
+        "BIM & Infrastructure Planning Engineer": (
+            "Job Title: BIM & Planning Engineer\n"
+            "Role Overview: Coordinate 3D BIM models, project schedules, and cost estimation.\n"
+            "Mandatory Requirements: Revit, AutoCAD, MS Project, Estimation & Costing\n"
+            "Preferred Skills: Primavera P6, Navisworks, Civil 3D, Excel\n"
+            "Experience Required: 1+ years of relevant experience\n"
+            "Qualification Required: B.E./B.Tech in Civil Engineering"
+        ),
+    },
+    "EEE": {
+        "Electrical & PLC Automation Engineer": (
+            "Job Title: Electrical & Industrial Automation Engineer\n"
+            "Role Overview: Program industrial PLC/SCADA panels, motor drives, and power distribution schematics.\n"
+            "Mandatory Requirements: PLC, SCADA, AutoCAD Electrical, Control Systems, Power Systems\n"
+            "Preferred Skills: MATLAB, Simulink, Embedded C, Testing & Commissioning\n"
+            "Experience Required: 0-2 years of relevant experience\n"
+            "Qualification Required: B.E./B.Tech in EEE or ECE"
+        ),
+    },
+}
+
+
+def _get_department_jd_bank() -> Dict[str, Dict[str, str]]:
+    """Return built-in department JDs merged with private session-added custom JDs/circulars."""
+    bank: Dict[str, Dict[str, str]] = {dept: dict(roles) for dept, roles in DEPARTMENT_JD_BANK.items()}
+    custom_store: Dict[str, Dict[str, str]] = st.session_state.get("custom_jds", {})
+    for dept, roles in custom_store.items():
+        if not roles:
+            continue
+        target = bank.setdefault(dept, {})
+        for role_name, jd_body in roles.items():
+            target[role_name] = jd_body
+    return bank
+
+
+def _get_roles_for_department(bank: Dict[str, Dict[str, str]], dept: str) -> Dict[str, str]:
+    if dept == "All Departments":
+        merged: Dict[str, str] = {}
+        for d_name, roles in bank.items():
+            for r_name, r_text in roles.items():
+                label = r_name if r_name not in merged else f"{r_name} ({d_name})"
+                merged[label] = r_text
+        return merged
+    return dict(bank.get(dept, {}))
+
 
 def extract_text_from_pdf(uploaded_bytes: bytes) -> Tuple[str, str | None]:
     """Extract text from PDF bytes safely, returning (text, error_message)."""
@@ -939,22 +1060,38 @@ def _render_single_screener_tab(tokens: Dict[str, str]) -> None:
         unsafe_allow_html=True,
     )
 
+    bank = _get_department_jd_bank()
+    dept_options = ["All Departments"] + list(bank.keys())
+
     with st.container(border=True):
         st.caption(
-            "Sample Job Descriptions: Loads only the Job Description. Upload a PDF or paste a resume to evaluate."
+            "Department Job & Circular Loader: Pick a department & role or add your own JD/circular below. Loads only the Job Description — upload a PDF or paste a resume to evaluate."
         )
-        q1, q2, q3 = st.columns([2.6, 1.1, 0.7])
+        q0, q1, q2, q3 = st.columns([1.2, 2.0, 1.1, 0.7])
+        with q0:
+            selected_dept = st.selectbox(
+                "Department",
+                dept_options,
+                key="inline_dept_select",
+                label_visibility="collapsed",
+            )
+        dept_roles = _get_roles_for_department(bank, selected_dept)
+        role_names = list(dept_roles.keys()) or ["No roles saved yet"]
         with q1:
             inline_preset = st.selectbox(
                 "Sample Job Description",
-                list(PRESETS.keys()),
+                role_names,
                 key="inline_preset_select",
                 label_visibility="collapsed",
             )
         with q2:
             if st.button("Load Sample JD", width="stretch"):
-                _apply_jd_preset(inline_preset)
-                st.success(f"Loaded `{inline_preset}` Job Description.")
+                if inline_preset in dept_roles:
+                    st.session_state["target_jd_input"] = dept_roles[inline_preset]
+                    st.session_state.pop("last_prediction", None)
+                    st.success(f"Loaded `{inline_preset}` Job Description.")
+                else:
+                    st.warning("No Job Description available in this department yet. Add one below.")
         with q3:
             if st.button("Clear", width="stretch"):
                 st.session_state["candidate_resume_input"] = ""
@@ -962,6 +1099,75 @@ def _render_single_screener_tab(tokens: Dict[str, str]) -> None:
                 st.session_state.pop("last_uploaded_pdf_name", None)
                 st.session_state.pop("last_prediction", None)
                 st.toast("Cleared resume and job description inputs.")
+
+    with st.expander("Add Your Own Job Role / Department JD / Campus Circular (PDF or Text)", expanded=False):
+        st.caption("Save custom job descriptions or campus placement circulars privately in your browser session to reuse across all tabs.")
+        c_d, c_r = st.columns([1, 1.8])
+        with c_d:
+            custom_dept_choices = ["CSE", "AIML", "ISE", "ECE", "MECH", "CIVIL", "EEE", "Custom / Circulars"]
+            custom_dept = st.selectbox("Department", custom_dept_choices, key="custom_jd_dept")
+        with c_r:
+            custom_role = st.text_input(
+                "Job Role / Circular Title",
+                key="custom_jd_role",
+                placeholder="e.g., Kaizentrix - Trainee Engineer (Circular)",
+            )
+        circ_pdf = st.file_uploader(
+            "Optional: Upload Job Description or Campus Circular PDF",
+            type=["pdf"],
+            key="custom_jd_pdf_uploader",
+            help="Text extracted locally via PyPDF will populate the JD editor below.",
+        )
+        if circ_pdf is not None and st.session_state.get("last_custom_jd_pdf") != circ_pdf.name:
+            circ_txt, circ_err = extract_text_from_pdf(circ_pdf.getvalue())
+            if circ_err:
+                st.warning(circ_err)
+            else:
+                st.session_state["custom_jd_body"] = circ_txt
+                st.session_state["last_custom_jd_pdf"] = circ_pdf.name
+                st.success(f"Extracted circular/JD text from `{circ_pdf.name}` ({len(circ_txt)} chars).")
+
+        custom_body = st.text_area(
+            "Job Description / Circular Requirements",
+            key="custom_jd_body",
+            height=140,
+            placeholder="Paste circular text or JD: Job Title, Mandatory Requirements, Preferred Skills, Experience, Qualification...",
+        )
+        cb1, cb2 = st.columns([1.4, 1])
+        with cb1:
+            if st.button("Save & Load Custom JD", key="save_custom_jd_btn", width="stretch"):
+                clean_title = clean_text(custom_role)
+                clean_body = clean_text(custom_body)
+                if not clean_title or not clean_body:
+                    st.error("Please enter both a Job Role / Circular Title and JD text before saving.")
+                else:
+                    store: Dict[str, Dict[str, str]] = st.session_state.setdefault("custom_jds", {})
+                    store.setdefault(custom_dept, {})[clean_title] = clean_body
+                    st.session_state["target_jd_input"] = clean_body
+                    st.session_state.pop("last_prediction", None)
+                    st.session_state["custom_jd_notice"] = (
+                        f"Saved `{clean_title}` under `{custom_dept}` and loaded it into Target Job Description!"
+                    )
+                    st.rerun()
+        if st.session_state.get("custom_jd_notice"):
+            st.success(st.session_state.pop("custom_jd_notice"))
+        with cb2:
+            saved_custom = st.session_state.get("custom_jds", {})
+            flat_custom = [(d, r) for d, roles in saved_custom.items() for r in roles]
+            if flat_custom:
+                del_label = st.selectbox(
+                    "Remove Saved Custom JD",
+                    [f"{d}: {r}" for d, r in flat_custom],
+                    key="delete_custom_jd_select",
+                    label_visibility="collapsed",
+                )
+                if st.button("Delete Selected", key="delete_custom_jd_btn", width="stretch"):
+                    d_sel, r_sel = del_label.split(": ", 1)
+                    saved_custom.get(d_sel, {}).pop(r_sel, None)
+                    if not saved_custom.get(d_sel):
+                        saved_custom.pop(d_sel, None)
+                    st.toast(f"Removed custom JD `{r_sel}`.")
+                    st.rerun()
 
     col_left, col_right = st.columns(2, gap="large")
     with col_left:
@@ -1206,12 +1412,28 @@ def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
     with b1:
         with st.container(border=True):
             st.subheader("Target Job Description")
-            if st.button("Fill Sample ML Engineer JD", key="fill_batch_jd_btn"):
-                st.session_state["batch_jd_area"] = PRESETS["ML Engineer (Strong Match)"][1]
-                st.success("Loaded sample ML Engineer Job Description.")
+            b_bank = _get_department_jd_bank()
+            b_depts = ["All Departments"] + list(b_bank.keys())
+            bd1, bd2 = st.columns([1, 1.6])
+            with bd1:
+                b_dept = st.selectbox("Department", b_depts, key="batch_dept_select")
+            b_roles = _get_roles_for_department(b_bank, b_dept)
+            with bd2:
+                b_role = st.selectbox("Role / Circular", list(b_roles.keys()) or ["None"], key="batch_role_select")
+
+            bb1, bb2 = st.columns([1, 1.2])
+            with bb1:
+                if st.button("Load Selected JD", key="batch_load_dept_jd_btn", width="stretch"):
+                    if b_role in b_roles:
+                        st.session_state["batch_jd_area"] = b_roles[b_role]
+                        st.success(f"Loaded `{b_role}` Job Description.")
+            with bb2:
+                if st.button("Fill Sample ML Engineer JD", key="fill_batch_jd_btn", width="stretch"):
+                    st.session_state["batch_jd_area"] = PRESETS["ML Engineer (Strong Match)"][1]
+                    st.success("Loaded sample ML Engineer Job Description.")
             batch_jd = st.text_area(
                 "Paste Job Description for Ranking",
-                height=255,
+                height=215,
                 key="batch_jd_area",
                 placeholder="Paste job title, mandatory requirements, preferred skills, experience, and degree...",
             )
@@ -1538,20 +1760,32 @@ def _render_ats_checker_tab(tokens: Dict[str, str]) -> None:
         "Audit your resume for **ATS (Applicant Tracking System)** readiness across formatting, structure, quantified impact, and optional target job keywords."
     )
 
+    ats_bank = _get_department_jd_bank()
+    ats_depts = ["All Departments"] + list(ats_bank.keys())
+
     with st.container(border=True):
-        c_preset, c_load, c_clear = st.columns([2.6, 1.1, 0.7])
+        c_dept, c_preset, c_load, c_clear = st.columns([1.2, 2.0, 1.1, 0.7])
+        with c_dept:
+            ats_dept = st.selectbox(
+                "Department",
+                ats_depts,
+                key="ats_dept_select",
+                label_visibility="collapsed",
+            )
+        ats_roles = _get_roles_for_department(ats_bank, ats_dept)
         with c_preset:
             ats_preset = st.selectbox(
                 "Optional Target Job Description",
-                list(PRESETS.keys()),
+                list(ats_roles.keys()) or ["None"],
                 key="ats_preset_select",
                 label_visibility="collapsed",
             )
         with c_load:
             if st.button("Fill Target JD (Optional)", key="ats_load_jd_btn", width="stretch"):
-                st.session_state["ats_jd_input"] = PRESETS[ats_preset][1]
-                st.session_state.pop("last_ats_result", None)
-                st.success(f"Loaded `{ats_preset}` JD for keyword checking.")
+                if ats_preset in ats_roles:
+                    st.session_state["ats_jd_input"] = ats_roles[ats_preset]
+                    st.session_state.pop("last_ats_result", None)
+                    st.success(f"Loaded `{ats_preset}` JD for keyword checking.")
         with c_clear:
             if st.button("Clear", key="ats_clear_btn", width="stretch"):
                 st.session_state["ats_resume_input"] = ""
