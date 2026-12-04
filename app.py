@@ -166,20 +166,24 @@ def _build_css(t: Dict[str, str]) -> str:
 
     /* Streamlit Alerts (error / info / warning / success) */
     [data-testid="stAlert"],
-    [data-testid="stAlert"] > div,
     [data-testid="stAlertContainer"],
+    [role="alert"],
+    [data-baseweb="notification"] {{
+        background-color: {t["surface_alt"]} !important;
+        color: {t["text"]} !important;
+        border: 1px solid {t["border"]} !important;
+        border-radius: 10px !important;
+        overflow: hidden !important;
+    }}
+    [data-testid="stAlert"] > div,
     [data-testid="stAlertContainer"] > div,
     [data-testid="stAlertContentError"],
     [data-testid="stAlertContentInfo"],
     [data-testid="stAlertContentWarning"],
-    [data-testid="stAlertContentSuccess"],
-    [role="alert"],
-    [role="alert"] > div,
-    [data-baseweb="notification"] {{
-        background-color: {t["surface_alt"]} !important;
-        color: {t["text"]} !important;
-        border-color: {t["border"]} !important;
-        border-radius: 10px !important;
+    [data-testid="stAlertContentSuccess"] {{
+        background-color: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
     }}
     [data-testid="stAlert"] *,
     [data-testid="stAlertContainer"] *,
@@ -187,16 +191,20 @@ def _build_css(t: Dict[str, str]) -> str:
     [data-baseweb="notification"] * {{
         color: {t["text"]} !important;
     }}
-    [data-testid="stAlertContentError"] {{
+    [data-testid="stAlert"]:has([data-testid="stAlertContentError"]),
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {{
         border-left: 4px solid #ef4444 !important;
     }}
-    [data-testid="stAlertContentWarning"] {{
+    [data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]),
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {{
         border-left: 4px solid #f59e0b !important;
     }}
-    [data-testid="stAlertContentSuccess"] {{
+    [data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]),
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {{
         border-left: 4px solid #10b981 !important;
     }}
-    [data-testid="stAlertContentInfo"] {{
+    [data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]),
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {{
         border-left: 4px solid {t["primary"]} !important;
     }}
     .block-container {{
@@ -1084,14 +1092,15 @@ def _render_single_screener_tab(tokens: Dict[str, str]) -> None:
                 key="inline_preset_select",
                 label_visibility="collapsed",
             )
+        jd_notice: Tuple[str, str] | None = None
         with q2:
             if st.button("Load Sample JD", width="stretch"):
                 if inline_preset in dept_roles:
                     st.session_state["target_jd_input"] = dept_roles[inline_preset]
                     st.session_state.pop("last_prediction", None)
-                    st.success(f"Loaded `{inline_preset}` Job Description.")
+                    jd_notice = ("success", f"Loaded **{inline_preset}** Job Description.")
                 else:
-                    st.warning("No Job Description available in this department yet. Add one below.")
+                    jd_notice = ("warning", "No Job Description available in this department yet. Add one below.")
         with q3:
             if st.button("Clear", width="stretch"):
                 st.session_state["candidate_resume_input"] = ""
@@ -1099,6 +1108,12 @@ def _render_single_screener_tab(tokens: Dict[str, str]) -> None:
                 st.session_state.pop("last_uploaded_pdf_name", None)
                 st.session_state.pop("last_prediction", None)
                 st.toast("Cleared resume and job description inputs.")
+        if jd_notice is not None:
+            level, msg = jd_notice
+            if level == "success":
+                st.success(msg)
+            else:
+                st.warning(msg)
 
     with st.expander("Add Your Own Job Role / Department JD / Campus Circular (PDF or Text)", expanded=False):
         st.caption("Save custom job descriptions or campus placement circulars privately in your browser session to reuse across all tabs.")
@@ -1422,15 +1437,18 @@ def _render_batch_screener_tab(tokens: Dict[str, str]) -> None:
                 b_role = st.selectbox("Role / Circular", list(b_roles.keys()) or ["None"], key="batch_role_select")
 
             bb1, bb2 = st.columns([1, 1.2])
+            batch_jd_notice: str | None = None
             with bb1:
                 if st.button("Load Selected JD", key="batch_load_dept_jd_btn", width="stretch"):
                     if b_role in b_roles:
                         st.session_state["batch_jd_area"] = b_roles[b_role]
-                        st.success(f"Loaded `{b_role}` Job Description.")
+                        batch_jd_notice = f"Loaded **{b_role}** Job Description."
             with bb2:
                 if st.button("Fill Sample ML Engineer JD", key="fill_batch_jd_btn", width="stretch"):
                     st.session_state["batch_jd_area"] = PRESETS["ML Engineer (Strong Match)"][1]
-                    st.success("Loaded sample ML Engineer Job Description.")
+                    batch_jd_notice = "Loaded sample **ML Engineer** Job Description."
+            if batch_jd_notice:
+                st.success(batch_jd_notice)
             batch_jd = st.text_area(
                 "Paste Job Description for Ranking",
                 height=215,
@@ -1780,12 +1798,13 @@ def _render_ats_checker_tab(tokens: Dict[str, str]) -> None:
                 key="ats_preset_select",
                 label_visibility="collapsed",
             )
+        ats_jd_notice: str | None = None
         with c_load:
             if st.button("Fill Target JD (Optional)", key="ats_load_jd_btn", width="stretch"):
                 if ats_preset in ats_roles:
                     st.session_state["ats_jd_input"] = ats_roles[ats_preset]
                     st.session_state.pop("last_ats_result", None)
-                    st.success(f"Loaded `{ats_preset}` JD for keyword checking.")
+                    ats_jd_notice = f"Loaded **{ats_preset}** Job Description for keyword checking."
         with c_clear:
             if st.button("Clear", key="ats_clear_btn", width="stretch"):
                 st.session_state["ats_resume_input"] = ""
@@ -1793,6 +1812,8 @@ def _render_ats_checker_tab(tokens: Dict[str, str]) -> None:
                 st.session_state.pop("last_ats_pdf_name", None)
                 st.session_state.pop("last_ats_result", None)
                 st.toast("Cleared ATS Checker inputs.")
+        if ats_jd_notice:
+            st.success(ats_jd_notice)
 
     a_left, a_right = st.columns(2, gap="large")
     with a_left:
